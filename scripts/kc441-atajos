@@ -1,0 +1,649 @@
+#!/usr/bin/env python3
+"""Editor de atajos de teclado de KaliCustom441 (XFCE, GTK 3).
+
+Lee y escribe los atajos reales de XFCE mediante xfconf: los cambios se aplican
+al momento y también se ven en Ajustes > Teclado.
+"""
+import os
+import re
+import subprocess
+import sys
+
+try:
+    import gi
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("Gdk", "3.0")
+    from gi.repository import Gdk, Gio, GLib, Gtk, Pango
+except (ImportError, ValueError):       # las pruebas solo usan la parte sin interfaz
+    Gtk = None
+
+CHANNEL = "xfce4-keyboard-shortcuts"
+
+# --- Teclas -----------------------------------------------------------------
+
+MODS = ("ctrl", "shift", "alt", "super")
+MOD_ALIASES = {"primary": "ctrl", "control": "ctrl", "ctrl": "ctrl", "shift": "shift",
+               "alt": "alt", "mod1": "alt", "super": "super", "mod4": "super"}
+MOD_XFCE = {"ctrl": "<Primary>", "shift": "<Shift>", "alt": "<Alt>", "super": "<Super>"}
+MOD_LABEL = {"super": "Win", "ctrl": "Ctrl", "alt": "Alt", "shift": "Mayús"}
+KEY_LABEL = {
+    "Return": "Enter", "space": "Espacio", "Escape": "Esc", "Print": "Impr", "Delete": "Supr",
+    "BackSpace": "Retroceso", "Left": "←", "Right": "→", "Up": "↑", "Down": "↓",
+    "Page_Up": "RePág", "Page_Down": "AvPág", "Home": "Inicio", "End": "Fin", "Insert": "Ins",
+    "comma": ",", "period": ".", "minus": "-", "plus": "+", "slash": "/", "less": "<",
+}
+
+
+def parse_accel(text):
+    """'<Super>Return' -> (frozenset({'super'}), 'Return')"""
+    mods = frozenset(MOD_ALIASES.get(m.lower(), m.lower()) for m in re.findall(r"<([^>]+)>", text))
+    key = re.sub(r"<[^>]+>", "", text)
+    return mods, key.lower() if len(key) == 1 else key
+
+
+def build_accel(mods, key):
+    return "".join(MOD_XFCE[m] for m in MODS if m in mods) + (key.lower() if len(key) == 1 else key)
+
+
+def accel_labels(text):
+    mods, key = parse_accel(text)
+    if key.startswith("KP_"):
+        name = "Num " + KEY_LABEL.get(key[3:], key[3:])
+    elif key.startswith("XF86"):
+        name = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", key[4:])
+    else:
+        name = KEY_LABEL.get(key, key.upper() if len(key) == 1 else key.replace("_", " "))
+    return [MOD_LABEL.get(m, m) for m in ("super", "ctrl", "alt", "shift") if m in mods] + [name]
+
+
+def accel_text(text):
+    return " + ".join(accel_labels(text))
+
+
+def check_accel(text):
+    """Devuelve (error, aviso). Un error impide usar la combinación."""
+    mods, key = parse_accel(text)
+    special = bool(re.fullmatch(r"F\d{1,2}|XF86.+|Print|Pause|Menu|Scroll_Lock", key))
+    if re.fullmatch(r"F\d{1,2}", key) and mods == {"ctrl", "alt"}:
+        return "Ctrl + Alt + F1…F12 cambia de consola: lo reserva el sistema", None
+    if not mods & {"ctrl", "alt", "super"} and not special:
+        return "Añade Win, Ctrl o Alt: si no, no podrías escribir esa tecla", None
+    if mods == {"ctrl"} and len(key) == 1:
+        return None, f"{accel_text(text)} se usa dentro de muchos programas"
+    return None, None
+
+
+# --- Acciones ---------------------------------------------------------------
+
+HOME = os.path.expanduser("~")
+BIN = HOME + "/.local/bin/"
+APPS, WINDOWS, SPACES, SYSTEM = "Aplicaciones", "Ventanas", "Escritorios", "Sistema"
+SECTIONS = (APPS, WINDOWS, SPACES, SYSTEM)
+
+# (grupo de xfconf, acción, nombre, sección). Aparecen aunque no tengan atajo.
+CATALOG = [
+    ("commands", "kitty", "Terminal", APPS),
+    ("commands", "rofi -show drun -theme nord", "Buscar aplicaciones", APPS),
+    ("commands", "exo-open --launch WebBrowser", "Navegador", APPS),
+    ("commands", "exo-open --launch FileManager", "Archivos", APPS),
+    ("commands", BIN + "kc441-sidebar", "Barra lateral", APPS),
+    ("commands", BIN + "kc441-atajos", "Editor de atajos", APPS),
+    ("xfwm4", "close_window_key", "Cerrar ventana", WINDOWS),
+    ("xfwm4", "maximize_window_key", "Maximizar", WINDOWS),
+    ("xfwm4", "hide_window_key", "Minimizar", WINDOWS),
+    ("xfwm4", "fullscreen_key", "Pantalla completa", WINDOWS),
+    ("xfwm4", "cycle_windows_key", "Cambiar de ventana", WINDOWS),
+    ("xfwm4", "tile_left_key", "Mitad izquierda", WINDOWS),
+    ("xfwm4", "tile_right_key", "Mitad derecha", WINDOWS),
+    ("xfwm4", "show_desktop_key", "Mostrar escritorio", SPACES),
+    ("xfwm4", "left_workspace_key", "Escritorio anterior", SPACES),
+    ("xfwm4", "right_workspace_key", "Escritorio siguiente", SPACES),
+    ("commands", "xflock4", "Bloquear pantalla", SYSTEM),
+    ("commands", "xfce4-session-logout", "Cerrar sesión", SYSTEM),
+    ("commands", "xfce4-screenshooter", "Captura de pantalla", SYSTEM),
+    ("commands", "xfce4-taskmanager", "Administrador de tareas", SYSTEM),
+    ("commands", BIN + "kc441-picom toggle", "Activar o desactivar efectos", SYSTEM),
+]
+
+# Nombres de otras acciones: solo se muestran si tienen un atajo
+NAMES = {
+    "exo-open --launch TerminalEmulator": "Terminal predeterminada",
+    "exo-open --launch MailReader": "Correo",
+    "pkexec x-terminal-emulator": "Terminal como root",
+    "xfce4-popup-whiskermenu": "Menú de aplicaciones",
+    "xfce4-popup-whiskermenu --pointer": "Menú junto al ratón",
+    "xfrun4": "Ejecutar un comando", "xkill": "Forzar cierre de una ventana",
+    "xfce4-appfinder": "Buscador de XFCE", "xfce4-find-cursor": "Localizar el cursor",
+    "xfce4-display-settings --minimal": "Pantallas", "mate-calc": "Calculadora",
+    "cycle_reverse_windows_key": "Cambiar de ventana (atrás)", "switch_window_key": "Cambiar entre ventanas del programa",
+    "above_key": "Mantener encima", "stick_window_key": "Ver en todos los escritorios",
+    "move_window_key": "Mover ventana", "resize_window_key": "Cambiar tamaño",
+    "raise_window_key": "Traer al frente", "lower_window_key": "Enviar al fondo",
+    "popup_menu_key": "Menú de la ventana", "tile_up_key": "Mitad superior", "tile_down_key": "Mitad inferior",
+    "tile_up_left_key": "Esquina superior izquierda", "tile_up_right_key": "Esquina superior derecha",
+    "tile_down_left_key": "Esquina inferior izquierda", "tile_down_right_key": "Esquina inferior derecha",
+    "add_workspace_key": "Añadir escritorio", "del_workspace_key": "Quitar escritorio",
+    "up_workspace_key": "Escritorio de arriba", "down_workspace_key": "Escritorio de abajo",
+    "move_window_next_workspace_key": "Llevar ventana al siguiente", "move_window_prev_workspace_key": "Llevar ventana al anterior",
+}
+# Teclas que xfwm4 usa al mover ventanas; cambiarlas aquí solo confundiría
+INTERNAL = {"left_key", "right_key", "up_key", "down_key", "cancel_key"}
+DIRECTIONS = {"left": "izquierda", "right": "derecha", "up": "arriba", "down": "abajo"}
+
+
+def describe(group, action):
+    """Nombre legible y sección de una acción."""
+    for g, a, name, section in CATALOG:
+        if g == group and a == action:
+            return name, section
+    if group == "commands":
+        if "screenshooter" in action:
+            extra = [t for flag, t in (("--window", "ventana"), ("--region", "zona"), ("--fullscreen", "completa"),
+                                       ("--clipboard", "al portapapeles")) if flag in action]
+            return "Captura" + (": " + ", ".join(extra) if extra else ""), SYSTEM
+        return NAMES.get(action) or os.path.basename(action.split(" ")[0]) or action, APPS
+    if action in NAMES:
+        return NAMES[action], SPACES if "workspace" in action else WINDOWS
+    m = re.fullmatch(r"workspace_(\d+)_key", action)
+    if m:
+        return f"Ir al escritorio {m[1]}", SPACES
+    m = re.fullmatch(r"move_window_workspace_(\d+)_key", action)
+    if m:
+        return f"Llevar ventana al escritorio {m[1]}", SPACES
+    m = re.fullmatch(r"move_window_to_monitor_(\w+)_key", action)
+    if m:
+        return f"Llevar ventana al monitor de {DIRECTIONS.get(m[1], m[1])}", WINDOWS
+    m = re.fullmatch(r"move_window_(left|right|up|down)_workspace_key", action)
+    if m:
+        return f"Llevar ventana al escritorio de {DIRECTIONS[m[1]]}", SPACES
+    return action.removesuffix("_key").replace("_", " ").capitalize(), WINDOWS
+
+
+class Shortcut:
+    def __init__(self, group, action, accel=None):
+        self.group, self.action, self.accel = group, action, accel
+        self.name, self.section = describe(group, action)
+
+    @property
+    def path(self):
+        return f"/{self.group}/custom/{self.accel}" if self.accel else None
+
+
+# --- xfconf -----------------------------------------------------------------
+
+class StoreError(Exception):
+    pass
+
+
+def xfconf_query(*args):
+    env = dict(os.environ, LC_ALL="C.UTF-8")
+    try:
+        r = subprocess.run(["xfconf-query", "-c", CHANNEL, *args], capture_output=True, text=True,
+                           encoding="utf-8", env=env, timeout=10)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise StoreError(str(e)) from e
+    return r.returncode, r.stdout
+
+
+class Store:
+    def __init__(self, query=xfconf_query):
+        self.query = query
+        self.values = {}
+
+    def load(self):
+        code, out = self.query("-lv")
+        if code:
+            raise StoreError("No se pudieron leer los atajos de XFCE")
+        self.values = {}
+        override = False
+        for line in out.splitlines():
+            m = re.match(r"(/(?:commands|xfwm4)/custom/(\S+))\s+(.*)$", line)
+            if not m:
+                continue
+            if m[2] == "override":
+                override = override or (m[1].startswith("/commands") and m[3].strip() == "true")
+            elif "/" not in m[2] and m[3].strip():
+                self.values[m[1]] = m[3].strip()
+        if not override:
+            raise StoreError("XFCE aún no ha creado tus atajos. Cierra sesión, entra de nuevo y repite")
+
+    def shortcuts(self):
+        """Atajos existentes, más las acciones del catálogo que no tengan ninguno."""
+        found = []
+        for path, action in self.values.items():
+            _, group, _, accel = path.split("/", 3)
+            if action not in INTERNAL:
+                found.append(Shortcut(group, action, accel))
+        used = {(s.group, s.action) for s in found}
+        found += [Shortcut(g, a) for g, a, _, _ in CATALOG if (g, a) not in used]
+        order = {(g, a): i for i, (g, a, _, _) in enumerate(CATALOG)}
+        number = lambda s: int((re.search(r"\d+", s.action) or [0])[0]) if s.group == "xfwm4" else 0
+        found.sort(key=lambda s: (order.get((s.group, s.action), 999), re.sub(r"\d+", "", s.name).lower(),
+                                  number(s), s.accel or ""))
+        return found
+
+    def owners(self, accel, ignore=None):
+        """Atajos que ya usan esa combinación, escrita de cualquier forma."""
+        want = parse_accel(accel)
+        return [Shortcut(p.split("/")[1], a, p.split("/", 3)[3]) for p, a in self.values.items()
+                if p != ignore and parse_accel(p.split("/", 3)[3]) == want]
+
+    def plan(self, shortcut, accel):
+        """Cambios necesarios para mover «shortcut» a «accel» (None lo quita)."""
+        changes = {}
+        if shortcut.path:
+            changes[shortcut.path] = None
+        if accel:
+            for other in self.owners(accel, ignore=shortcut.path):
+                changes[other.path] = None
+            changes[f"/{shortcut.group}/custom/{accel}"] = shortcut.action
+        return changes
+
+    def apply(self, changes):
+        """Aplica {ruta: acción | None} y devuelve los cambios que lo deshacen.
+        Si algo falla a medias, recupera lo anterior."""
+        undo = {path: self.values.get(path) for path in changes}
+        try:
+            self._write(changes)
+        except StoreError:
+            try:
+                self._write(undo)
+            except StoreError:
+                pass
+            raise
+        return undo
+
+    def _write(self, changes):
+        # Primero se libera: XFCE no registra una tecla que aún está ocupada
+        for path, action in changes.items():
+            if action is None and path in self.values:
+                code, _ = self.query("-p", path, "-r", "-R")
+                if code:
+                    raise StoreError("No se pudo quitar el atajo anterior")
+                del self.values[path]
+        for path, action in changes.items():
+            if action is not None:
+                code, _ = self.query("-p", path, "-n", "-t", "string", "-s", action)
+                if code:
+                    code, _ = self.query("-p", path, "-t", "string", "-s", action)
+                if code:
+                    raise StoreError("No se pudo guardar el atajo")
+                self.values[path] = action
+
+
+# --- Interfaz ---------------------------------------------------------------
+
+CSS = b"""
+window.kc441 { background-color: #181f21; color: #dadada; font-family: Roboto; font-size: 14px; }
+window.kc441 label { color: inherit; }
+window.kc441 .title { font-size: 21px; font-weight: 500; }
+window.kc441 .dim { color: #7c8788; font-size: 12px; }
+window.kc441 .section { color: #67b0e8; font-size: 12px; font-weight: 500; margin: 16px 6px 6px 6px; }
+window.kc441 scrolledwindow, window.kc441 viewport, window.kc441 list { background: transparent; border: none; }
+
+window.kc441 entry {
+    background: #21282a; color: #dadada; border: 1px solid #21282a; border-radius: 3px;
+    box-shadow: none; padding: 9px 12px; caret-color: #67b0e8; min-height: 20px;
+}
+window.kc441 entry:focus { border-color: #67b0e8; }
+
+window.kc441 button {
+    background: transparent; border: none; box-shadow: none; text-shadow: none; outline-style: none;
+    color: #dadada; border-radius: 3px; padding: 7px 12px; transition: background-color 120ms;
+}
+window.kc441 button:hover { background-color: #2c3335; }
+window.kc441 button:focus { background-color: #21282a; }
+window.kc441 button.icon { font-family: feather; font-size: 17px; padding: 7px 9px; color: #b3b9b8; }
+window.kc441 button.row { padding: 9px 10px; }
+window.kc441 button.row:focus { background-color: #21282a; }
+window.kc441 button.recording, window.kc441 button.recording:hover { background-color: #22303a; }
+window.kc441 button.accent { background-color: #67b0e8; color: #181f21; }
+window.kc441 button.accent:hover { background-color: #86c1ee; }
+window.kc441 button.accent:disabled { background-color: #2c3335; color: #7c8788; }
+
+window.kc441 .cap {
+    background-color: #2c3335; color: #dadada; border-radius: 3px; border-bottom: 2px solid #11171a;
+    padding: 3px 9px; font-size: 12px; font-weight: 500;
+}
+window.kc441 .listening { color: #67b0e8; font-size: 12px; }
+window.kc441 .footer { background-color: #21282a; padding: 8px 10px 8px 16px; min-height: 34px; }
+window.kc441 .footer.ok label.message { color: #8ccf7e; }
+window.kc441 .footer.warn label.message { color: #e5c76b; }
+window.kc441 .footer.error label.message { color: #e06e6e; }
+window.kc441 .form { background-color: #21282a; border-radius: 3px; padding: 12px; }
+window.kc441 .form entry { background: #181f21; border-color: #181f21; }
+window.kc441 .form entry:focus { border-color: #67b0e8; }
+"""
+ICON_PLUS, ICON_CLOSE = "\ue9bc", "\uea11"
+HINT = "Pulsa una fila para cambiar su atajo"
+
+
+def add_class(widget, *names):
+    for name in names:
+        widget.get_style_context().add_class(name)
+    return widget
+
+
+class Editor:
+    def __init__(self):
+        self.store = Store()
+        self.recording = None       # atajo que espera teclas
+        self.lone_super = False
+        self.undo = None
+        self.win = None
+        self.app = Gtk.Application(application_id="io.github.kalicustom441.Atajos",
+                                   flags=Gio.ApplicationFlags.FLAGS_NONE)
+        self.app.connect("activate", self.on_activate)
+
+    def on_activate(self, _app):
+        if self.win:                # volver a pulsar Win+Espacio lo cierra
+            self.win.destroy()
+            return
+        provider = Gtk.CssProvider()
+        provider.load_from_data(CSS)
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), provider,
+                                                 Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+        self.build()
+        self.reload()
+
+    # Construcción
+
+    def build(self):
+        win = self.win = add_class(Gtk.ApplicationWindow(application=self.app, title="Atajos de teclado"), "kc441")
+        win.set_default_size(560, 660)
+        win.set_decorated(False)
+        win.set_position(Gtk.WindowPosition.CENTER)
+        win.set_type_hint(Gdk.WindowTypeHint.DIALOG)
+        win.set_icon_name("preferences-desktop-keyboard-shortcuts")
+        win.connect("key-press-event", self.on_key)
+        win.connect("destroy", self.on_destroy)
+
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        top = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_top=18,
+                      margin_start=18, margin_end=18, margin_bottom=4)
+
+        header = Gtk.Box(spacing=4)
+        header.pack_start(add_class(Gtk.Label(label="Atajos", xalign=0), "title"), True, True, 6)
+        self.add_button = self.icon_button(ICON_PLUS, "Añadir un atajo", self.toggle_form)
+        header.pack_start(self.add_button, False, False, 0)
+        header.pack_start(self.icon_button(ICON_CLOSE, "Cerrar (Esc)", lambda *_: win.destroy()), False, False, 0)
+        drag = Gtk.EventBox()       # sin barra de título: se arrastra desde aquí
+        drag.add(header)
+        drag.connect("button-press-event", self.on_drag)
+        top.pack_start(drag, False, False, 0)
+
+        self.revealer = Gtk.Revealer(transition_duration=150)
+        self.revealer.add(self.build_form())
+        top.pack_start(self.revealer, False, False, 0)
+
+        self.search = Gtk.Entry(placeholder_text="Buscar acción o tecla")
+        self.search.connect("changed", lambda *_: self.render())
+        top.pack_start(self.search, False, False, 0)
+        root.pack_start(top, False, False, 0)
+
+        scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_start=14, margin_end=14, margin_bottom=14)
+        scroll.add(self.list)
+        root.pack_start(scroll, True, True, 0)
+
+        self.footer = add_class(Gtk.Box(spacing=6), "footer")
+        self.message = add_class(Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END), "message")
+        self.footer.pack_start(self.message, True, True, 0)
+        self.footer_buttons = Gtk.Box(spacing=6)
+        self.footer.pack_start(self.footer_buttons, False, False, 0)
+        root.pack_start(self.footer, False, False, 0)
+
+        win.add(root)
+        win.show_all()
+        self.search.grab_focus()
+        self.say(HINT)
+
+    def icon_button(self, glyph, tip, action):
+        button = add_class(Gtk.Button(label=glyph, tooltip_text=tip), "icon")
+        button.connect("clicked", action)
+        return button
+
+    def build_form(self):
+        box = add_class(Gtk.Box(spacing=8), "form")
+        self.command = Gtk.Entry(placeholder_text="Programa o comando")
+        self.command.set_completion(self.app_completion())
+        self.command.connect("changed", lambda e: self.assign.set_sensitive(bool(e.get_text().strip())))
+        self.command.connect("activate", self.start_new)
+        self.assign = add_class(Gtk.Button(label="Asignar teclas", sensitive=False), "accent")
+        self.assign.connect("clicked", self.start_new)
+        box.pack_start(self.command, True, True, 0)
+        box.pack_start(self.assign, False, False, 0)
+        return box
+
+    def app_completion(self):
+        """Permite escribir «Wireshark» en lugar de conocer su comando."""
+        model = Gtk.ListStore(str, str)
+        for info in Gio.AppInfo.get_all():
+            command = re.sub(r"\s*%[a-zA-Z]", "", info.get_commandline() or "").strip()
+            if command and info.should_show():
+                model.append([info.get_display_name(), command])
+        completion = Gtk.EntryCompletion(model=model, minimum_key_length=2)
+        completion.set_text_column(0)
+        completion.set_match_func(lambda _c, text, it: text in (model[it][0] or "").lower())
+
+        def choose(_completion, filtered, it):
+            self.command.set_text(filtered[it][1])
+            self.command.set_position(-1)
+            return True
+        completion.connect("match-selected", choose)
+        return completion
+
+    # Lista
+
+    def reload(self):
+        try:
+            self.store.load()
+        except StoreError as e:
+            self.say(str(e), "error")
+        self.render()
+
+    def render(self):
+        for child in self.list.get_children():
+            child.destroy()
+        words = self.search.get_text().lower().split()
+        sections = {s: [] for s in SECTIONS}
+        for sc in self.store.shortcuts() if self.store.values else []:
+            text = f"{sc.name} {sc.action} {accel_text(sc.accel) if sc.accel else ''}".lower()
+            if all(w in text for w in words):
+                sections[sc.section].append(sc)
+        for section, items in sections.items():
+            if items:
+                self.list.pack_start(add_class(Gtk.Label(label=section, xalign=0), "section"), False, False, 0)
+            for sc in items:
+                self.list.pack_start(self.row(sc), False, False, 0)
+        if not any(sections.values()) and self.store.values:
+            self.list.pack_start(add_class(Gtk.Label(label="Sin resultados", margin=40), "dim"), False, False, 0)
+        self.list.show_all()
+
+    def row(self, sc):
+        button = add_class(Gtk.Button(), "row")
+        box = Gtk.Box(spacing=12)
+        names = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, valign=Gtk.Align.CENTER)
+        names.pack_start(Gtk.Label(label=sc.name, xalign=0, ellipsize=Pango.EllipsizeMode.END), False, False, 0)
+        known = sc.action in NAMES or any(a == sc.action for _, a, _, _ in CATALOG)
+        if sc.group == "commands" and not known and sc.action != sc.name:       # se ve qué ejecuta
+            names.pack_start(add_class(Gtk.Label(label=sc.action, xalign=0,
+                                                 ellipsize=Pango.EllipsizeMode.END), "dim"), False, False, 0)
+        box.pack_start(names, True, True, 0)
+        keys = Gtk.Box(spacing=5, valign=Gtk.Align.CENTER)
+        if sc is self.recording:
+            add_class(button, "recording")
+            keys.pack_start(add_class(Gtk.Label(label="Pulsa las teclas…"), "listening"), False, False, 0)
+        elif sc.accel:
+            for label in accel_labels(sc.accel):
+                keys.pack_start(add_class(Gtk.Label(label=label), "cap"), False, False, 0)
+        else:
+            keys.pack_start(add_class(Gtk.Label(label="Sin atajo"), "dim"), False, False, 0)
+        box.pack_start(keys, False, False, 0)
+        button.add(box)
+        button.connect("clicked", lambda *_: self.start(sc, button, keys))
+        return button
+
+    # Mensajes
+
+    def say(self, text, kind="", buttons=()):
+        context = self.footer.get_style_context()
+        for name in ("ok", "warn", "error"):
+            context.remove_class(name)
+        if kind:
+            context.add_class(kind)
+        self.message.set_text(text)
+        self.message.set_tooltip_text(text)
+        for child in self.footer_buttons.get_children():
+            child.destroy()
+        for label, accent, action in buttons:
+            button = Gtk.Button(label=label)
+            if accent:
+                add_class(button, "accent")
+            button.connect("clicked", lambda _b, run=action: run())
+            self.footer_buttons.pack_start(button, False, False, 0)
+        self.footer_buttons.show_all()
+
+    # Captura de teclas
+
+    def toggle_form(self, *_):
+        show = not self.revealer.get_reveal_child()
+        self.revealer.set_reveal_child(show)
+        (self.command if show else self.search).grab_focus()
+
+    def start_new(self, *_):
+        command = self.command.get_text().strip()
+        if command:
+            self.start(Shortcut("commands", command))
+
+    def start(self, sc, button=None, keys=None):
+        if self.recording:
+            self.stop()
+            self.render()
+            self.say(HINT)
+            return
+        # Sin capturar el teclado, pulsar Win+Enter abriría la terminal
+        seat = Gdk.Display.get_default().get_default_seat()
+        if seat.grab(self.win.get_window(), Gdk.SeatCapabilities.KEYBOARD, True, None, None, None) \
+                != Gdk.GrabStatus.SUCCESS:
+            self.say("No pude capturar el teclado. Inténtalo otra vez", "error")
+            return
+        self.recording, self.lone_super = sc, False
+        if button:
+            add_class(button, "recording")
+            for child in keys.get_children():
+                child.destroy()
+            keys.pack_start(add_class(Gtk.Label(label="Pulsa las teclas…"), "listening"), False, False, 0)
+            keys.show_all()
+        self.say(f"{sc.name}: Esc cancela" + (", Retroceso quita el atajo" if sc.accel else ""))
+
+    def stop(self):
+        sc, self.recording = self.recording, None
+        Gdk.Display.get_default().get_default_seat().ungrab()
+        return sc
+
+    def on_key(self, _win, event):
+        if not self.recording:
+            if event.keyval == Gdk.KEY_Escape:
+                if self.search.get_text():
+                    self.search.set_text("")
+                else:
+                    self.win.destroy()
+                return True
+            return False
+
+        if re.match(r"(Shift|Control|Alt|Super|Meta|Hyper|ISO_Level|Caps_Lock|Num_Lock)", Gdk.keyval_name(event.keyval) or ""):
+            self.lone_super = event.keyval in (Gdk.KEY_Super_L, Gdk.KEY_Super_R)
+            return True
+        state = int(event.state)
+        masks = (("ctrl", Gdk.ModifierType.CONTROL_MASK), ("shift", Gdk.ModifierType.SHIFT_MASK),
+                 ("alt", Gdk.ModifierType.MOD1_MASK), ("super", Gdk.ModifierType.MOD4_MASK))
+        mods = {name for name, mask in masks if state & int(mask)}
+        # La tecla física sin modificadores: Mayús+1 es «1», no «!»
+        keymap = Gdk.Keymap.get_for_display(Gdk.Display.get_default())
+        result = keymap.translate_keyboard_state(event.hardware_keycode, Gdk.ModifierType(0), event.group)
+        key = Gdk.keyval_name(result[1] if result[0] else event.keyval) or ""
+        # Kali usa xcape: soltar Win sin más envía Ctrl+Esc
+        if key == "Escape" and mods == {"ctrl"} and self.lone_super:
+            return True
+        if not key or key == "VoidSymbol":
+            return True
+
+        sc = self.stop()
+        if not mods and key == "Escape":
+            self.render()
+            self.say(HINT)
+        elif not mods and key == "BackSpace" and sc.accel:
+            self.commit(sc, None)
+        else:
+            self.propose(sc, build_accel(mods, key))
+        return True
+
+    def propose(self, sc, accel):
+        error, warning = check_accel(accel)
+        if sc.accel and parse_accel(accel) == parse_accel(sc.accel):
+            self.render()
+            self.say("Ese ya es su atajo")
+            return
+        if error:
+            self.render()
+            self.say(error, "error")
+            return
+        others = self.store.owners(accel, ignore=sc.path)
+        if others:
+            warning = f"{accel_text(accel)} ya lo usa «{others[0].name}»"
+        if warning:
+            self.render()
+            self.say(warning, "warn", [("Cancelar", False, lambda: self.say(HINT)),
+                                       ("Usar igual", True, lambda: self.commit(sc, accel))])
+        else:
+            self.commit(sc, accel)
+
+    def commit(self, sc, accel):
+        try:
+            self.undo = self.store.apply(self.store.plan(sc, accel))
+        except StoreError as e:
+            self.reload()
+            self.say(str(e), "error")
+            return
+        if accel and self.revealer.get_reveal_child():
+            self.command.set_text("")
+            self.revealer.set_reveal_child(False)
+        self.render()
+        self.say(f"{sc.name}: {accel_text(accel)}" if accel else f"{sc.name}: sin atajo", "ok",
+                 [("Deshacer", False, self.revert)])
+
+    def revert(self):
+        try:
+            self.store.apply(self.undo)
+        except StoreError as e:
+            self.reload()
+            self.say(str(e), "error")
+            return
+        self.render()
+        self.say("Cambio deshecho")
+
+    # Ventana
+
+    def on_drag(self, _widget, event):
+        if event.button == 1:
+            self.win.begin_move_drag(event.button, int(event.x_root), int(event.y_root), event.time)
+        return False
+
+    def on_destroy(self, *_):
+        if self.recording:
+            self.stop()
+        self.win = None
+
+
+def main():
+    if Gtk is None:
+        sys.exit("Faltan los paquetes python3-gi y gir1.2-gtk-3.0")
+    GLib.set_prgname("kc441-atajos")
+    if not Gtk.init_check(sys.argv)[0]:
+        sys.exit("No hay una sesión gráfica")
+    return Editor().app.run(None)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

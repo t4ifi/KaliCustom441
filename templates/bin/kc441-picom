@@ -19,8 +19,12 @@ xfwm_compositor() {
 start() {
     running && return 0
     if [ -z "$PICOM" ] || [ -z "$DISPLAY" ]; then xfwm_compositor true; return 1; fi
-    xfwm_compositor false
     sleep 1
+    # En modo seguro (kc441-guardian) manda el compositor de XFCE
+    if [ -e "${XDG_STATE_HOME:-$HOME/.local/state}/kalicustom441/guardian/modo-seguro" ]; then
+        xfwm_compositor true; return 0
+    fi
+    xfwm_compositor false
     # En máquinas virtuales glx suele dar pantallas negras o parpadeos
     if systemd-detect-virt --vm --quiet 2>/dev/null; then
         set -- "xrender --no-use-damage"

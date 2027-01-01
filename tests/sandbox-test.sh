@@ -126,5 +126,44 @@ rm -f "$stub/calls"; quiet uninstall_component c4
 t "desinstalar reinstala Firefox" grep -q 'install .* firefox-esr$' <(calls)
 t "y recupera la alternativa" grep -qx 'alt --auto x-www-browser' <(calls)
 
+echo "Guardián (XFCE simulado)"
+bin="$HOME/.local/bin"; mkdir -p "$bin" "$HOME/.config/gtk-3.0" "$HOME/.config/autostart" "$STUB/xf"
+cp "$ROOT_DIR/templates/bin/kc441-guardian" "$bin/"
+cat > "$bin/xfconf-query" <<'S'
+#!/bin/bash
+ch="" prop="" vals=() list=0
+while (( $# )); do case "$1" in
+    -c) ch=$2; shift ;; -p) prop=$2; shift ;; -s) vals+=("$2"); shift ;; -t) shift ;; -l) list=1 ;; esac; shift; done
+[[ -e "$STUB/sin-xfconf" ]] && exit 1
+(( list )) && { printf '/panels\n/panels/panel-1/size\n/panels/panel-441/size\n'; exit 0; }
+f="$STUB/xf/$ch${prop//\//_}"
+if (( ${#vals[@]} )); then printf '%s\n' "${vals[@]}" > "$f"; else cat "$f" 2>/dev/null; fi
+S
+cat > "$bin/pgrep" <<'S'
+#!/bin/bash
+p="${@: -1}"; [[ " $(cat "$STUB/muertos" 2>/dev/null) " != *" $p "* ]]
+S
+for c in xfce4-panel notify-send setsid kc441-picom; do printf '#!/bin/bash\necho "%s $*" >> "$STUB/g"\n' $c > "$bin/$c"; done
+chmod +x "$bin"/*
+x() { cat "$STUB/xf/$1"; }
+fill() { echo Everblush > "$STUB/xf/xsettings_Net_ThemeName"; echo 441 > "$STUB/xf/xfce4-panel_panels"
+         echo Nordzy > "$STUB/xf/xsettings_Net_IconThemeName"; echo Everblush-xfwm > "$STUB/xf/xfwm4_general_theme"; }
+fill; css="$HOME/.config/gtk-3.0/kalicustom441.css"; echo x > "$css"
+guard() { DISPLAY=:9 KC441_WAIT=0 quiet sh "$bin/kc441-guardian" "$@"; }
+touch "$STUB/sin-xfconf"; guard seguro; rm "$STUB/sin-xfconf"
+t "sin xfconf no activa el modo seguro" test -f "$css"
+guard seguro
+t "modo seguro: vuelve al panel del usuario" is "$(x xfce4-panel_panels)" 1
+t "modo seguro: cambia el tema" eval '[[ "$(x xsettings_Net_ThemeName)" != Everblush ]]'
+t "modo seguro: retira los estilos" test ! -e "$css"
+guard seguro; guard normal
+t "modo normal: recupera todo" is "$(x xfce4-panel_panels) $(x xsettings_Net_ThemeName) $(x xsettings_Net_IconThemeName) $(x xfwm4_general_theme) $(cat "$css")" "441 Everblush Nordzy Everblush-xfwm x"
+guard inicio; guard inicio; guard inicio
+t "con arranques correctos no interviene" is "$(x xfce4-panel_panels)" 441
+echo 2 > "$HOME/.local/state/kalicustom441/guardian/arranques"; guard inicio
+t "a la tercera sesión fallida, modo seguro" is "$(x xfce4-panel_panels)" 1
+guard normal; echo xfce4-panel > "$STUB/muertos"; guard inicio
+t "si el panel no arranca, usa el anterior" is "$(x xfce4-panel_panels)" 1
+
 if (( fails )); then echo "RESULTADO: $fails fallos"; exit 1; fi
 echo "RESULTADO: correcto"

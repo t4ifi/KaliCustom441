@@ -259,17 +259,30 @@ mod_panel_before_undo() { have_xfconf && panel_stop; return 0; }
 mod_panel_after_undo()  { panel_start; }
 
 # --- Atajos -------------------------------------------------------------------
-register shortcuts default "Atajos de teclado (sin pisar los que ya uses)"
+register shortcuts default "Atajos de teclado y su editor gráfico (Win+Espacio)"
 mod_shortcuts_install() {
-    local b="$HOME/.local/bin" n
+    local b="$HOME/.local/bin" n ch=xfce4-keyboard-shortcuts created=0 rofi="rofi -show drun -theme nord"
     need_xfconf
+    apt_ensure python3-gi gir1.2-gtk-3.0
+    install_file "$ROOT_DIR/scripts/kc441-atajos" "$b/kc441-atajos" 755
+    render_file "$ROOT_DIR/templates/applications/kc441-atajos.desktop" "$HOME/.local/share/applications/kc441-atajos.desktop"
     # Sin «override», XFCE ignora la rama custom y la recrea al iniciar sesión
-    if ! is_dry && [[ "$(xf_get xfce4-keyboard-shortcuts /commands/custom/override)" != true ]]; then
+    if ! is_dry && [[ "$(xf_get $ch /commands/custom/override)" != true ]]; then
         warn "XFCE aún no ha creado tus atajos; cierra y abre sesión y repite: --only shortcuts"
         return 0
     fi
+    # ¿Ya se crearon en otra ejecución? Entonces mandan los cambios del usuario
+    if grep -qs $'\txfconf\t' "$LEDGER_DIR/shortcuts.tsv" && [[ "${FORCE:-0}" != 1 ]]; then created=1; fi
+
+    # Hasta la versión 3.1, Win+Espacio abría Rofi
+    if [[ "$(xf_get $ch '/commands/custom/<Super>space')" == "$rofi" ]]; then
+        xf_reset $ch '/commands/custom/<Super>space'
+    fi
+    if (( ! created )) || ! command_bound "$b/kc441-atajos"; then bind_key commands "<Super>space" "$b/kc441-atajos"; fi
+    if (( ! created )) || ! command_bound "$rofi"; then bind_key commands "<Super>a" "$rofi"; fi
+    if (( created )); then info "Conservo tus atajos (--force vuelve a crear los del proyecto)"; return 0; fi
+
     bind_key commands "<Super>Return" kitty
-    bind_key commands "<Super>space" "rofi -show drun -theme nord"
     bind_key commands "<Super>s" "$b/kc441-sidebar"
     bind_key commands "<Super>c" "$b/kc441-picom toggle"
     bind_key commands "<Super>l" xflock4
@@ -279,6 +292,14 @@ mod_shortcuts_install() {
     bind_key commands "<Primary><Alt>s" xfce4-screenshooter
     bind_key xfwm4 "<Super>q" close_window_key
     for n in 1 2 3 4 5 6 7 8 9; do bind_key xfwm4 "<Super>$n" "workspace_${n}_key"; done
+}
+
+mod_shortcuts_verify() { python3 -c 'import gi; gi.require_version("Gtk", "3.0"); from gi.repository import Gtk'; }
+
+# ¿Algún atajo ejecuta ya esta orden?
+command_bound() {
+    LC_ALL=C.UTF-8 xfconf-query -c xfce4-keyboard-shortcuts -lv 2>/dev/null |
+        awk -v want="$1" '$1 ~ "^/commands/custom/" {sub(/^[^ ]+ +/, ""); sub(/ +$/, ""); if ($0 == want) f=1} END {exit !f}'
 }
 
 # bind_key commands|xfwm4 tecla acción
@@ -297,4 +318,17 @@ bind_key() {
         if [[ "$group" != "$1" ]]; then xf_reset $ch "/$group/custom/$2"; fi
     done
     xf_set $ch "/$1/custom/$2" string "$3"
+}
+
+# --- Protección -----------------------------------------------------------------
+register guardian default "Guardián: repara el escritorio al entrar y ofrece un modo seguro"
+mod_guardian_install() {
+    apt_ensure libnotify-bin
+    install_file "$ROOT_DIR/templates/bin/kc441-guardian" "$HOME/.local/bin/kc441-guardian" 755
+    render_file "$ROOT_DIR/templates/autostart/kc441-guardian.desktop" "$HOME/.config/autostart/kc441-guardian.desktop"
+}
+mod_guardian_before_undo() {
+    # Sin él no se podría salir del modo seguro
+    [[ -x "$HOME/.local/bin/kc441-guardian" ]] && "$HOME/.local/bin/kc441-guardian" normal >> "$LOG_FILE" 2>&1
+    return 0
 }

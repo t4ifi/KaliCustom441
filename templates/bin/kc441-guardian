@@ -1,0 +1,154 @@
+#!/bin/sh
+# Cuida que el escritorio siempre arranque. No necesita el repositorio ni root.
+#   inicio  (al entrar) comprueba el escritorio y repara lo que falte
+#   seguro  modo seguro: aspecto y panel de Kali, sin Picom ni estilos propios
+#   normal  vuelve del modo seguro
+#   estado  muestra cómo está todo
+# También funciona desde una consola de texto (Ctrl+Alt+F3).
+
+PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:$PATH"; export PATH
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
+DIR="${XDG_STATE_HOME:-$HOME/.local/state}/kalicustom441/guardian"
+SAVED="$DIR/modo-seguro"        # valores anteriores; si existe, el modo está activo
+COUNT="$DIR/arranques"
+LOG="$DIR/guardian.log"
+CSS="$CONF/gtk-3.0/kalicustom441.css"
+AUTO="$CONF/autostart/kc441-picom.desktop"
+OWN_PANEL=441
+WAIT="${KC441_WAIT:-1}"         # las pruebas lo ponen a 0
+TAB=$(printf '\t')
+
+mkdir -p "$DIR" || exit 1
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then
+    export DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u)/bus"
+fi
+
+log() { printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$LOG"; }
+say() { log "$*"; echo "$*"; [ -n "${DISPLAY:-}" ] && notify-send -i security-high "KaliCustom441" "$*" 2>/dev/null; return 0; }
+alive() { pgrep -u "$(id -u)" -x "$1" >/dev/null 2>&1; }
+pause() { sleep "$(($1 * WAIT))"; }
+get() { LC_ALL=C xfconf-query -c "$1" -p "$2" 2>/dev/null; }
+put() { xfconf-query -c "$1" -p "$2" -n -t string -s "$3" 2>/dev/null || xfconf-query -c "$1" -p "$2" -t string -s "$3"; }
+
+# --- Panel ---
+
+panels() { get xfce4-panel /panels | grep -E '^[0-9]+$'; }
+
+# El primer panel que no sea el del proyecto: el que tenía el usuario
+other_panel() {
+    LC_ALL=C xfconf-query -c xfce4-panel -l 2>/dev/null |
+        sed -n 's|^/panels/panel-\([0-9][0-9]*\)/.*|\1|p' | sort -un | grep -vx "$OWN_PANEL" | head -n 1
+}
+
+# use_panels ID... : cierra el panel, cambia cuáles se muestran y lo abre
+use_panels() {
+    ids="$*"
+    set --
+    for id in $ids; do set -- "$@" -t int -s "$id"; done
+    [ $# -gt 0 ] || return 1
+    if alive xfce4-panel; then xfce4-panel --quit >/dev/null 2>&1; pause 2; fi
+    xfconf-query -c xfce4-panel -p /panels -n -a "$@" 2>/dev/null ||
+        xfconf-query -c xfce4-panel -p /panels -a "$@" || return 1
+    launch xfce4-panel
+}
+
+launch() {
+    [ -n "${DISPLAY:-}" ] || return 0
+    setsid "$@" >/dev/null 2>&1 </dev/null &
+}
+
+# --- Modo seguro ---
+
+# swap canal propiedad valor : cambia un ajuste y apunta el anterior
+swap() {
+    old=$(get "$1" "$2") || return 0
+    printf '%s\t%s\t%s\n' "$1" "$2" "$old" >> "$SAVED.nuevo"
+    put "$1" "$2" "$3"
+}
+
+safe_on() {
+    if [ -e "$SAVED" ]; then echo "El modo seguro ya está activo"; return 0; fi
+    get xsettings /Net/ThemeName >/dev/null || { echo "xfconf no responde: no se ha cambiado nada" >&2; return 1; }
+    : > "$SAVED.nuevo" || return 1
+    theme=Adwaita-dark; icons=Adwaita; wm=Default
+    [ -d /usr/share/themes/Kali-Dark ] && { theme=Kali-Dark; wm=Kali-Dark; }
+    [ -d /usr/share/icons/Flat-Remix-Blue-Dark ] && icons=Flat-Remix-Blue-Dark
+    printf 'panels\t-\t%s\n' "$(panels | tr '\n' ' ')" >> "$SAVED.nuevo"
+    swap xsettings /Net/ThemeName "$theme"
+    swap xsettings /Net/IconThemeName "$icons"
+    swap xfwm4 /general/theme "$wm"
+    swap xfwm4 /general/button_layout "O|SHMC"
+    mv -f "$SAVED.nuevo" "$SAVED"     # desde aquí, «normal» puede deshacerlo
+    [ -f "$CSS" ] && mv -f "$CSS" "$CSS.off"
+    [ -f "$AUTO" ] && mv -f "$AUTO" "$AUTO.off"
+    command -v kc441-picom >/dev/null && kc441-picom stop
+    other=$(other_panel)
+    if [ -n "$other" ]; then use_panels "$other"; fi
+    say "Modo seguro activado. Para volver: kc441-guardian normal"
+}
+
+safe_off() {
+    [ -e "$SAVED" ] || { echo "El modo seguro no está activo"; return 0; }
+    [ -f "$CSS.off" ] && mv -f "$CSS.off" "$CSS"
+    [ -f "$AUTO.off" ] && mv -f "$AUTO.off" "$AUTO"
+    ids=""
+    while IFS="$TAB" read -r channel prop value; do
+        if [ "$channel" = panels ]; then ids="$value"; else put "$channel" "$prop" "$value" </dev/null; fi
+    done < "$SAVED"
+    # shellcheck disable=SC2086  # lista de números
+    [ -n "$ids" ] && use_panels $ids
+    rm -f "$SAVED"; echo 0 > "$COUNT"     # antes de Picom, que lo consulta
+    [ -f "$AUTO" ] && [ -n "${DISPLAY:-}" ] && command -v kc441-picom >/dev/null && kc441-picom start
+    say "Modo normal activado"
+}
+
+# --- Al iniciar sesión ---
+
+startup() {
+    [ -f "$LOG" ] && [ "$(wc -c < "$LOG")" -gt 100000 ] && mv -f "$LOG" "$LOG.1"
+    n=$(cat "$COUNT" 2>/dev/null); case "$n" in ''|*[!0-9]*) n=0 ;; esac
+    n=$((n + 1)); echo "$n" > "$COUNT"
+    if [ "$n" -ge 3 ] && [ ! -e "$SAVED" ]; then
+        log "Las últimas sesiones duraron menos de un minuto"
+        safe_on
+    fi
+    pause 15
+    # El panel y las ventanas pueden tardar: solo se actúa si siguen faltando
+    for p in xfsettingsd xfwm4 xfce4-panel xfdesktop; do
+        alive "$p" && continue
+        log "$p no está activo; lo inicio"
+        launch "$p"; pause 5
+        if alive "$p"; then say "Se reinició $p, que no estaba funcionando"; fi
+    done
+    if ! alive xfce4-panel; then
+        other=$(other_panel)
+        if [ -n "$other" ] && panels | grep -qx "$OWN_PANEL"; then
+            use_panels "$other"
+            say "El panel lateral no arranca; uso tu panel anterior. Repáralo con: ./install.sh --only panel --force"
+        fi
+    fi
+    free=$(df -Pk / | awk 'NR==2 {print int($4 / 1024)}')
+    if [ "${free:-99999}" -lt 2000 ]; then
+        say "Quedan ${free} MB libres en el disco. Si se llena, la sesión puede dejar de abrirse"
+    fi
+    pause 40
+    echo 0 > "$COUNT"                 # la sesión aguanta: arranque correcto
+}
+
+status() {
+    for p in xfsettingsd xfwm4 xfce4-panel xfdesktop picom; do
+        if alive "$p"; then echo "  activo    $p"; else echo "  parado    $p"; fi
+    done
+    if [ -e "$SAVED" ]; then echo "  modo      seguro"; else echo "  modo      normal"; fi
+    echo "  libre     $(df -Ph / | awk 'NR==2 {print $4}')"
+    [ -f "$LOG" ] && { echo "  últimos avisos:"; tail -n 5 "$LOG" | sed 's/^/    /'; }
+    return 0
+}
+
+case "${1:-}" in
+    inicio) startup ;;
+    seguro) safe_on ;;
+    normal) safe_off ;;
+    estado) status ;;
+    *) echo "Uso: kc441-guardian seguro|normal|estado" >&2; exit 2 ;;
+esac

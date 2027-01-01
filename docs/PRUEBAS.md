@@ -53,7 +53,10 @@ La segunda vez no debe duplicar nada ni cambiar el escritorio. Cierra sesión, e
 - [ ] Se puede iniciar sesión y LightDM muestra el tema.
 - [ ] Hay un solo panel y las ventanas se mueven y cierran bien.
 - [ ] Se pueden escribir `S` y `L` mayúsculas.
-- [ ] `Super+Enter`, `Super+Espacio`, `Super+S`, `Super+C` y `Super+L` funcionan.
+- [ ] `Super+Enter`, `Super+A`, `Super+S`, `Super+C` y `Super+L` funcionan.
+- [ ] `Super+Espacio` abre el editor de atajos y, pulsado otra vez, lo cierra.
+- [ ] En el editor, cambiar Terminal a `Super+T` avisa del conflicto, funciona al momento y «Deshacer» lo revierte.
+- [ ] `kc441-guardian seguro` muestra el panel de Kali y `kc441-guardian normal` recupera el entorno.
 - [ ] La pantalla se bloquea **y se desbloquea** con tu contraseña.
 - [ ] `pgrep -c picom` devuelve 1.
 - [ ] `find ~ -xdev -user root` no muestra archivos de la instalación.

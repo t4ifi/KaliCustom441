@@ -2,6 +2,16 @@
 
 Todos los cambios notables en este proyecto serán documentados aquí.
 
+## [3.2.0] - 2027-01-01
+
+### Añadido
+- Editor gráfico de atajos (`Super+Espacio`).
+- `guardian`: comprueba el escritorio al entrar, activa un modo seguro tras tres sesiones fallidas y avisa si falta disco.
+
+### Cambiado
+- Rofi pasa a `Super+A`.
+- Reinstalar ya no vuelve a crear atajos que hayas cambiado o quitado, salvo con `--force`.
+
 ## [3.1.0] - 2027-01-01
 
 ### Añadido

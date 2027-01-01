@@ -5,8 +5,9 @@ Los logs están en `~/.local/state/kalicustom441/logs/`.
 ## El escritorio no responde o se ve mal
 
 1. Abre una consola con `Ctrl+Alt+F3` e inicia sesión con tu usuario.
-2. Ve a la carpeta del proyecto y ejecuta `./install.sh --restore latest`.
-3. Vuelve al escritorio con `Ctrl+Alt+F7` (o `F1`/`F2`, según el sistema).
+2. Ejecuta `~/.local/bin/kc441-guardian seguro`. Vuelven el panel y el aspecto de Kali, sin Picom. Se deshace con `kc441-guardian normal`.
+3. Si no basta, ve a la carpeta del proyecto y ejecuta `./install.sh --restore latest`.
+4. Vuelve al escritorio con `Ctrl+Alt+F7` (o `F1`/`F2`, según el sistema).
 
 ## Un componente falló
 

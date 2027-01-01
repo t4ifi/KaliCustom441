@@ -35,6 +35,7 @@ Necesitas Kali con XFCE 4.16 o posterior, internet y 3 GB libres. La contraseña
 | `browser` | LibreWolf como navegador predeterminado. **Quita Firefox** |
 | `terminals` | Kitty como terminal predeterminada. **Quita las demás**, salvo QTerminal |
 | `xfwm4`, `picom`, `lock`, `eww`, `panel`, `shortcuts`, `desktop-icons` | Escritorio, sin iconos |
+| `guardian` | Repara el escritorio al entrar y ofrece un modo seguro |
 | `lightdm` | Pantalla de inicio de sesión |
 | `root-zsh`, `findex` | Opcionales: `--with-optional` o `--only` |
 
@@ -50,7 +51,8 @@ Necesitas Kali con XFCE 4.16 o posterior, internet y 3 GB libres. La contraseña
 | Teclas | Acción |
 |---|---|
 | `Super+Enter` | Kitty |
-| `Super+Espacio` | Rofi |
+| `Super+Espacio` | **Editor de atajos** |
+| `Super+A` | Rofi: buscar aplicaciones |
 | `Super+S` | Barra lateral EWW |
 | `Super+C` | Activar o desactivar Picom |
 | `Super+L` | Bloquear |
@@ -58,6 +60,8 @@ Necesitas Kali con XFCE 4.16 o posterior, internet y 3 GB libres. La contraseña
 | `Super+1`…`9` | Cambiar de escritorio |
 
 Si ya usabas alguna combinación, se respeta y el instalador te avisa. `--force-shortcuts` la sustituye.
+
+Para cambiarlos, pulsa `Super+Espacio`, elige una acción y pulsa las teclas nuevas. El editor avisa si ya están en uso, permite deshacer y no deja usar letras sueltas, que te impedirían escribir. Con `+` añades atajos para cualquier programa.
 
 ## Deshacer
 
@@ -95,10 +99,10 @@ Backups y logs están en `~/.local/state/kalicustom441/`. Restaurar funciona tam
 | `modules/` | Una función de instalación por componente |
 | `Components/` | Temas, iconos, fuentes, fondos, panel, EWW, Picom y bloqueo |
 | `Config/` | Kitty, Rofi, Powerlevel10k y utilidades de objetivo |
-| `scripts/` | `screenshot` y `whichSystem.py` |
+| `scripts/` | Editor de atajos, `screenshot` y `whichSystem.py` |
 | `templates/` | Archivos que el instalador adapta a tu usuario |
 | `tests/` | Validación estática y prueba del núcleo en un HOME temporal |
-| `docs/` | [Solución de problemas](docs/SOLUCION-DE-PROBLEMAS.md), [pruebas](docs/PRUEBAS.md) y [diagnóstico de la versión 2](docs/DIAGNOSTICO.md) |
+| `docs/` | [Estabilidad](docs/ESTABILIDAD.md), [solución de problemas](docs/SOLUCION-DE-PROBLEMAS.md), [pruebas](docs/PRUEBAS.md) y [diagnóstico de la versión 2](docs/DIAGNOSTICO.md) |
 
 ## Capturas
 
