@@ -57,6 +57,10 @@ La segunda vez no debe duplicar nada ni cambiar el escritorio. Cierra sesión, e
 - [ ] La pantalla se bloquea **y se desbloquea** con tu contraseña.
 - [ ] `pgrep -c picom` devuelve 1.
 - [ ] `find ~ -xdev -user root` no muestra archivos de la instalación.
+- [ ] `xdg-open https://kali.org` y los enlaces abren LibreWolf; `dpkg -l firefox-esr` no muestra `ii`.
+- [ ] `exo-open --launch TerminalEmulator` abre kitty, y QTerminal sigue instalada.
+- [ ] `dpkg -l kali-desktop-xfce kali-desktop-core` muestra `ii` en los dos.
+- [ ] El escritorio no muestra iconos.
 - [ ] Una terminal nueva abre zsh con Powerlevel10k y sin errores.
 
 **5. Interrupción y restauración**

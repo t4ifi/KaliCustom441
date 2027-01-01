@@ -20,7 +20,7 @@ cd KaliCustom441
 ./install.sh
 ```
 
-Necesitas Kali con XFCE 4.16 o posterior, internet y 3 GB libres. La contraseña de `sudo` se pide solo para paquetes y para LightDM. Al terminar, cierra sesión y vuelve a entrar.
+Necesitas Kali con XFCE 4.16 o posterior, internet y 3 GB libres. La contraseña de `sudo` se pide solo para paquetes, programas predeterminados y LightDM. Al terminar, cierra sesión y vuelve a entrar.
 
 ## Componentes
 
@@ -31,14 +31,17 @@ Necesitas Kali con XFCE 4.16 o posterior, internet y 3 GB libres. La contraseña
 | `legacy` | Repara restos del instalador antiguo |
 | `fonts`, `gtk-theme`, `icons`, `cursors`, `wallpapers` | Aspecto: Everblush, Nordzy Cyan Dark, Radioactive Nord, fuentes y fondos |
 | `tools`, `scripts` | Herramientas de consola y scripts propios |
-| `zsh`, `kitty`, `rofi`, `xfce4-terminal`, `neofetch`, `kvantum` | Shell y aplicaciones |
-| `xfwm4`, `picom`, `lock`, `eww`, `panel`, `shortcuts` | Escritorio |
+| `zsh`, `kitty`, `rofi`, `neofetch`, `kvantum` | Shell y aplicaciones |
+| `browser` | LibreWolf como navegador predeterminado. **Quita Firefox** |
+| `terminals` | Kitty como terminal predeterminada. **Quita las demás**, salvo QTerminal |
+| `xfwm4`, `picom`, `lock`, `eww`, `panel`, `shortcuts`, `desktop-icons` | Escritorio, sin iconos |
 | `lightdm` | Pantalla de inicio de sesión |
 | `root-zsh`, `findex` | Opcionales: `--with-optional` o `--only` |
 
 ```bash
 ./install.sh --only zsh,kitty     # solo algunos
 ./install.sh --skip eww           # todos menos algunos
+./install.sh --skip browser,terminals   # conserva Firefox y tus terminales
 ./install.sh --keep-panels        # añade el panel sin ocultar los tuyos
 ```
 
@@ -69,6 +72,13 @@ Si ya usabas alguna combinación, se respeta y el instalador te avisa. `--force-
 Backups y logs están en `~/.local/state/kalicustom441/`. Restaurar funciona también desde una consola (`Ctrl+Alt+F3`) si el escritorio no responde.
 
 **Si usaste el instalador antiguo** y quieres recuperar tu XFCE de entonces, cierra la sesión gráfica, entra en una consola y ejecuta `./install.sh --recover-legacy`.
+
+## Qué programas quita
+
+- **Firefox:** se quita después de instalar LibreWolf desde su repositorio oficial. Tu perfil sigue en `~/.mozilla`. Como `kali-desktop-core` depende de Firefox, se instala el paquete vacío `kalicustom441-no-firefox` para no perder los metapaquetes del escritorio.
+- **Terminales:** quedan kitty y QTerminal. Si otro programa necesita una terminal (por ejemplo, `airgeddon` usa `xterm`), esa se conserva y el instalador te avisa.
+
+`./install.sh --uninstall browser,terminals` reinstala lo que se quitó.
 
 ## Ajustes después de instalar
 

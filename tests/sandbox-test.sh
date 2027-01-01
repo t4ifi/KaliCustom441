@@ -1,6 +1,6 @@
 #!/bin/bash
 # Prueba el núcleo (archivos, backups, bloques, deshacer) en un HOME temporal.
-# No usa sudo, APT ni xfconf, y no toca tu configuración.
+# No usa sudo, APT ni xfconf reales, y no toca tu configuración.
 ROOT_DIR="$(cd -- "$(dirname -- "$(readlink -f -- "$0")")/.." && pwd)" || exit 1
 SANDBOX=$(mktemp -d) || exit 1
 trap 'rm -rf -- "$SANDBOX"' EXIT
@@ -84,6 +84,47 @@ t "sin componentes instalados" eval '! is_installed c1'
 echo "Simulación"
 DRY_RUN=1 quiet install_file "$src/a" "$HOME/nuevo"
 t "--dry-run no escribe" test ! -e "$HOME/nuevo"
+
+echo "Quitar programas (APT, dpkg y sudo simulados)"
+stub="$SANDBOX/stub"; mkdir -p "$stub"; export STUB="$stub"
+cat > "$stub/sudo" <<'S'
+#!/bin/bash
+[[ "$1" == -v ]] && exit 0
+[[ "$1" == -- ]] && shift
+exec "$@"
+S
+cat > "$stub/apt-get" <<'S'
+#!/bin/bash
+if [[ "$1" == -s ]]; then cat "$STUB/plan"; else echo "$*" >> "$STUB/calls"; fi
+S
+cat > "$stub/dpkg-query" <<'S'
+#!/bin/bash
+exit 1
+S
+cat > "$stub/update-alternatives" <<'S'
+#!/bin/bash
+case "$1" in
+    --query) printf 'Name: %s\nStatus: auto\nValue: /usr/bin/otro\n' "$2" ;;
+    *) echo "alt $*" >> "$STUB/calls" ;;
+esac
+S
+chmod +x "$stub"/*; PATH="$stub:$PATH"; hash -r; NO_ROOT=0
+calls() { cat "$stub/calls" 2>/dev/null; }
+pat='firefox(-esr)?(-l10n-.+)?'
+begin c4
+printf 'Remv firefox-esr [1]\nRemv kali-desktop-core [1]\nRemv kali-desktop-xfce [1]\n' > "$stub/plan"
+t "no quita Firefox si arrastra el escritorio" eval '! quiet apt_remove "$pat" firefox-esr'
+t "en ese caso no llama a APT" test ! -e "$stub/calls"
+printf 'Remv firefox-esr [1]\nInst chromium (1)\n' > "$stub/plan"
+t "tampoco si APT instalaría otra cosa" eval '! quiet apt_remove "$pat" firefox-esr'
+printf 'Remv firefox-esr [1]\nRemv firefox-esr-l10n-es-es [1]\n' > "$stub/plan"
+quiet set_alternative x-www-browser /usr/bin/librewolf
+t "quita Firefox y sus idiomas" quiet apt_remove "$pat" firefox-esr
+t "pide exactamente esos paquetes" grep -qx 'remove -y firefox-esr firefox-esr-l10n-es-es' <(calls)
+end
+rm -f "$stub/calls"; quiet uninstall_component c4
+t "desinstalar reinstala Firefox" grep -q 'install .* firefox-esr$' <(calls)
+t "y recupera la alternativa" grep -qx 'alt --auto x-www-browser' <(calls)
 
 if (( fails )); then echo "RESULTADO: $fails fallos"; exit 1; fi
 echo "RESULTADO: correcto"

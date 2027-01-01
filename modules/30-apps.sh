@@ -67,27 +67,6 @@ mod_rofi_install() {
     install_file "$ROOT_DIR/Config/rofi/nord.rasi" "$HOME/.config/rofi/themes/nord.rasi"
 }
 
-register xfce4-terminal default "Colores Everblush para xfce4-terminal"
-mod_xfce4_terminal_install() {
-    local ver c=xfce4-terminal
-    apt_ensure xfce4-terminal
-    need_xfconf
-    ver=$(pkg_version xfce4-terminal)
-    if [[ -n "$ver" ]] && dpkg --compare-versions "$ver" lt 1.1; then
-        warn "xfce4-terminal $ver no usa xfconf; no se cambian sus colores"; return 0
-    fi
-    xf_set $c /color-foreground string "#dcdcdc"
-    xf_set $c /color-background string "#2c2c2c"
-    xf_set $c /color-cursor string "#dcdcdc"
-    xf_set $c /color-palette string "rgb(34,41,43);rgb(224,110,110);rgb(140,207,126);rgb(229,199,107);rgb(108,208,202);rgb(196,127,213);rgb(103,176,232);rgb(179,185,184);rgb(112,144,128);rgb(220,163,163);rgb(114,213,163);rgb(240,223,175);rgb(148,191,243);rgb(236,147,211);rgb(147,224,227);rgb(255,255,255)"
-    xf_set $c /font-use-system bool false
-    xf_set $c /font-name string "JetBrainsMono Nerd Font 10"
-    xf_set $c /misc-cursor-shape string TERMINAL_CURSOR_SHAPE_UNDERLINE
-    xf_set $c /misc-cursor-blinks bool true
-    xf_set $c /misc-menubar-default bool false
-    xf_set $c /scrolling-bar string TERMINAL_SCROLLBAR_NONE
-}
-
 register neofetch default "Neofetch con el logo del proyecto"
 mod_neofetch_install() {
     apt_ensure --optional neofetch

@@ -18,6 +18,8 @@
 #        sys    (sistema, dato: absent | tar)
 #        xfconf (destino: canal|propiedad, dato: absent | valor GVariant)
 #        block  (destino: archivo|etiqueta; bloque dentro de un archivo del usuario)
+#        rmpkg  (paquete que se quitó; deshacer lo reinstala)
+#        alt    (alternativa de Debian, dato: auto | ruta)
 #        pkg    (entrada inerte; los paquetes se anotan en packages.tsv)
 # ==============================================================================
 
@@ -99,6 +101,7 @@ _assert_sys_path() {
     [[ "$1" != *"/../"* && "$1" != */.. ]] || { error "Ruta no normalizada: $1"; return 1; }
     case "$1" in
         /usr/share/themes/?*|/usr/share/icons/?*|/opt/findex|/etc/lightdm/lightdm-gtk-greeter.conf) ;;
+        /etc/apt/keyrings/librewolf.asc|/etc/apt/sources.list.d/librewolf.sources) ;;
         /root/.zshrc|/root/.p10k.zsh|/root/.powerlevel10k|/root/.config/kalicustom441) ;;
         *) error "Ruta de sistema no permitida: $1"; return 1 ;;
     esac
@@ -372,6 +375,8 @@ undo_entry() {
             as_root rm -rf -- "$target" && as_root tar -C / -xpf - < "$dir/files/$seq" ;;
         xfconf)
             xf_restore "${target%%|*}" "${target#*|}" "$data" ;;
+        rmpkg) need_root && undo_remove_package "$target" ;;
+        alt)   need_root && undo_alternative "$target" "$data" ;;
         pkg) return 0 ;;   # los paquetes no se quitan al deshacer; ver --remove-packages
         *) error "Tipo de registro desconocido: $kind"; return 1 ;;
     esac
@@ -495,7 +500,7 @@ restore_to() {
     awk -F'\t' '$4!="pkg" {print "  - " $5}' <<< "$entries" | sort -u | head -n 60
     if is_dry; then sim "se restaurarían los elementos anteriores"; return 0; fi
     confirm "¿Restaurar estos elementos?" || { info "Cancelado"; return 1; }
-    if awk -F'\t' '$4=="sys" {f=1} END {exit !f}' <<< "$entries"; then need_root || return 1; fi
+    if awk -F'\t' '$4~/^(sys|alt|rmpkg)$/ {f=1} END {exit !f}' <<< "$entries"; then need_root || return 1; fi
     if awk -F'\t' '$4=="xfconf" {f=1} END {exit !f}' <<< "$entries" && ! have_xfconf; then
         error "xfconf no responde. Inicia sesión en XFCE (o en una TTY con tu usuario) y repite"
         return 1
@@ -527,7 +532,7 @@ uninstall_component() {
         awk -F'\t' '$4!="pkg" {print $5}' <<< "$entries" | while IFS= read -r t; do sim "restaurar $t"; done
         return 0
     fi
-    if awk -F'\t' '$4=="sys" {f=1} END {exit !f}' <<< "$entries"; then need_root || return 1; fi
+    if awk -F'\t' '$4~/^(sys|alt|rmpkg)$/ {f=1} END {exit !f}' <<< "$entries"; then need_root || return 1; fi
     if awk -F'\t' '$4=="xfconf" {f=1} END {exit !f}' <<< "$entries" && ! have_xfconf; then
         error "xfconf no responde; no se puede desinstalar $comp ahora"; return 1
     fi
@@ -543,6 +548,8 @@ uninstall_component() {
             sys)  record_sys "$target" || rc=1 ;;
             xfconf) value=$(xf_get_variant "${target%%|*}" "${target#*|}") || value=absent
                     _record_seq; _record xfconf "$target" "$value" ;;
+            alt) if value=$(alternative_state "$target"); then _record_seq; _record alt "$target" "$value"; fi ;;
+            rmpkg) ;;   # restaurar una desinstalación no vuelve a quitar programas
         esac
     done 7< <(awk -F'\t' -v OFS='\t' '$4!="pkg" {print $4,$5}' <<< "$entries")
     (( rc == 0 )) || { error "No se pudo guardar el estado actual; no se desinstala $comp"; run_end; CUR_COMP=main; return 1; }

@@ -2,6 +2,17 @@
 
 Todos los cambios notables en este proyecto serán documentados aquí.
 
+## [3.1.0] - 2027-01-01
+
+### Añadido
+- `browser`: LibreWolf como navegador predeterminado; quita Firefox sin afectar a los metapaquetes de Kali.
+- `terminals`: kitty como terminal predeterminada; quita las demás, salvo QTerminal.
+- `desktop-icons`: oculta los iconos del escritorio.
+- Desinstalar o restaurar reinstala los programas que se quitaron.
+
+### Eliminado
+- Componente `xfce4-terminal`: esa terminal ya no forma parte del proyecto.
+
 ## [3.0.0] - 2027-01-01
 
 Instalador reconstruido.

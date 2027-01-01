@@ -66,6 +66,6 @@ Los problemas se han identificado leyendo el código y consultando las fuentes a
 
 ## Qué cambia respecto al original a propósito
 
-Se conservan todos los recursos visuales. No se aplican ajustes de **comportamiento** que no aportan aspecto y que sorprenden: foco al pasar el ratón, doble clic sin efecto en el título, cambio de escritorio al arrastrar ventanas, iconos del escritorio ocultos y xfce4-terminal como terminal predeterminada.
+Se conservan todos los recursos visuales. No se aplican ajustes de **comportamiento** que no aportan aspecto y que sorprenden: foco al pasar el ratón, doble clic sin efecto en el título, cambio de escritorio al arrastrar ventanas y xfce4-terminal como terminal predeterminada.
 
 `kitty/`, `lsd.deb`, `Config/sxhkd` y los XML originales se retiraron del repositorio porque nada los usaba. Siguen en el historial de git.

@@ -20,6 +20,12 @@ mod_xfwm4_install() {
     xf_set xsettings /Gtk/DecorationLayout string ":"
 }
 
+register desktop-icons default "Ocultar los iconos del escritorio"
+mod_desktop_icons_install() {
+    need_xfconf
+    xf_set xfce4-desktop /desktop-icons/style int 0     # 0: ninguno, 2: archivos y accesos
+}
+
 register picom default "Compositor Picom (con vuelta automática al de XFCE si falla)"
 mod_picom_install() {
     apt_ensure picom
@@ -90,7 +96,7 @@ register panel default "Panel lateral XFCE con Docklike, Whisker Menu y monitore
 PANEL_ID=441
 mod_panel_install() {
     local c=xfce4-panel P="/panels/panel-$PANEL_ID" d="$HOME/.config/xfce4/panel"
-    local geo x=36 y=540 w h ox oy ids=() old=() id wm="/plugins/plugin-44108"
+    local geo x=36 y=540 w h ox oy ids=() old=() id wm="/plugins/plugin-44108" web=firefox-esr.desktop
     need_xfconf
     if ! is_dry && ! in_xfce_session; then
         error "El panel solo puede instalarse desde una sesión XFCE"; return 1
@@ -181,8 +187,9 @@ mod_panel_install() {
     xf_set $c $wm/show-command-settings bool false
     xf_set $c $wm/show-command-profile bool false
     xf_set $c $wm/show-command-menueditor bool false
-    xf_set_array $c $wm/favorites string thunar.desktop firefox-esr.desktop kitty.desktop \
-        xfce4-terminal-emulator.desktop xfce4-taskmanager.desktop
+    if [[ -f /usr/share/applications/librewolf.desktop ]]; then web=librewolf.desktop; fi
+    xf_set_array $c $wm/favorites string thunar.desktop "$web" kitty.desktop \
+        qterminal.desktop xfce4-taskmanager.desktop
 
     xf_set $c "$P/position" string "p=0;x=$x;y=$y"
     xf_set $c "$P/position-locked" bool true
@@ -204,6 +211,19 @@ mod_panel_install() {
     xf_set_array $c /panels int "${old[@]}" "$PANEL_ID"
     if is_dry; then return 0; fi
     panel_start
+}
+
+# menu_favorite viejo nuevo : cambia un favorito del menú sin tocar los demás
+menu_favorite() {
+    local prop=/plugins/plugin-44108/favorites cur f list=()
+    have_xfconf || return 0
+    cur=$(xf_get xfce4-panel "$prop") || return 0
+    grep -qxF -- "$1" <<< "$cur" || return 0
+    while IFS= read -r f; do
+        if [[ "$f" == "$1" ]]; then f="$2"; fi
+        if [[ -n "$f" && " ${list[*]} " != *" $f "* ]]; then list+=("$f"); fi
+    done <<< "$cur"
+    xf_set_array xfce4-panel "$prop" string "${list[@]}"
 }
 
 plugin_exists() {

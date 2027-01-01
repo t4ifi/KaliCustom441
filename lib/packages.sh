@@ -75,6 +75,60 @@ apt_ensure() {
     return 0
 }
 
+# apt_remove patrón paquete... : quita paquetes solo si APT no toca nada más.
+# Todo lo que se vaya a quitar debe cumplir el patrón; si no, no se hace nada.
+apt_remove() {
+    local allowed="^($1)\$" plan action p remove=() other=(); shift
+    if is_dry; then sim "quitar paquetes: $*"; return 0; fi
+    need_root || return 1
+    if ! plan=$(LC_ALL=C apt-get -s remove "$@" 2>> "$LOG_FILE"); then
+        error "APT no puede quitar: $*"; return 1
+    fi
+    while read -r action p _; do
+        case "$action" in
+            Remv) if [[ "$p" =~ $allowed ]]; then remove+=("$p"); else other+=("$p"); fi ;;
+            Inst) other+=("$p") ;;
+        esac
+    done <<< "$plan"
+    if (( ${#other[@]} )); then
+        warn "No se quita $*: APT cambiaría también ${other[*]}"; return 1
+    fi
+    (( ${#remove[@]} )) || return 0
+    for p in "${remove[@]}"; do _record_seq; _record rmpkg "$p" removed || return 1; done
+    run "Quitar ${remove[*]}" sudo env DEBIAN_FRONTEND=noninteractive apt-get remove -y "${remove[@]}"
+}
+
+# --- Alternativas de Debian (programa predeterminado del sistema) ---
+
+# «auto» o la ruta elegida a mano. Falla si la alternativa no existe.
+alternative_state() {
+    LC_ALL=C update-alternatives --query "$1" 2>/dev/null |
+        awk '/^Status:/ {s=$2} /^Value:/ {v=$2} END {if (!s) exit 1; print s=="auto" ? "auto" : v}'
+}
+
+set_alternative() {
+    local name="$1" path="$2" state
+    if is_dry; then sim "usar $path como $name"; return 0; fi
+    if ! state=$(alternative_state "$name"); then warn "El sistema no tiene la alternativa $name"; return 0; fi
+    [[ "$state" != "$path" ]] || return 0
+    need_root || return 1
+    _record_seq; _record alt "$name" "$state" || return 1
+    run "Usar $path como $name" sudo update-alternatives --set "$name" "$path"
+}
+
+undo_alternative() {
+    if [[ "$2" != auto && -x "$2" ]]; then
+        run "Recuperar $1" sudo update-alternatives --set "$1" "$2"
+    elif alternative_state "$1" >/dev/null; then
+        run "Recuperar $1" sudo update-alternatives --auto "$1"
+    fi
+}
+
+undo_remove_package() {
+    pkg_installed "$1" && return 0
+    run "Reinstalar $1" sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "$1"
+}
+
 # git_fetch url commit nombre : descarga exactamente ese commit a la caché.
 # La ruta queda en FETCHED_DIR.
 FETCHED_DIR=""

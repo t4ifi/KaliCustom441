@@ -1,0 +1,10 @@
+Package: kalicustom441-no-firefox
+Version: 1.0
+Architecture: all
+Maintainer: KaliCustom441 <kalicustom441@localhost>
+Section: metapackages
+Priority: optional
+Provides: firefox-esr, firefox
+Description: Paquete vacío que permite quitar Firefox sin quitar el escritorio
+ kali-desktop-core depende de Firefox. Este paquete satisface esa dependencia
+ para que APT no elimine los metapaquetes de Kali al desinstalarlo.
