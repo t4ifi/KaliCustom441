@@ -1,42 +1,36 @@
 #!/usr/bin/python3
-#coding: utf-8
+"""Estima el sistema operativo de un equipo por el TTL de su respuesta a ping."""
 
-import re, sys, subprocess
+import re
+import subprocess
+import sys
 
-# python3 wichSystem.py 10.10.10.188 
 
-if len(sys.argv) != 2:
-    print("\n[!] Uso: python3 " + sys.argv[0] + " <direccion-ip>\n")
-    sys.exit(1)
+def get_ttl(host):
+    # Lista de argumentos, sin shell: el host nunca se interpreta como comando
+    proc = subprocess.run(
+        ["ping", "-c", "1", "-W", "3", "--", host],
+        capture_output=True, text=True, check=False,
+    )
+    match = re.search(r"ttl=(\d+)", proc.stdout, re.IGNORECASE)
+    return int(match.group(1)) if match else None
 
-def get_ttl(ip_address):
-
-    proc = subprocess.Popen(["/usr/bin/ping -c 1 %s" % ip_address, ""], stdout=subprocess.PIPE, shell=True)
-    (out,err) = proc.communicate()
-
-    out = out.split()
-    out = out[12].decode('utf-8')
-
-    ttl_value = re.findall(r"\d{1,3}", out)[0]
-
-    return ttl_value
 
 def get_os(ttl):
-
-    ttl = int(ttl)
-
-    if ttl >= 0 and ttl <= 64:
+    if 0 <= ttl <= 64:
         return "Linux"
-    elif ttl >= 65 and ttl <= 128:
+    if 65 <= ttl <= 128:
         return "Windows"
-    else:
-        return "Not Found"
+    return "Not Found"
 
-if __name__ == '__main__':
 
-    ip_address = sys.argv[1]
-
-    ttl = get_ttl(ip_address)
-
-    os_name = get_os(ttl)
-    print("\n\t%s (ttl -> %s): %s" % (ip_address, ttl, os_name))
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        print(f"\n[!] Uso: {sys.argv[0]} <direccion-ip>\n")
+        sys.exit(1)
+    target = sys.argv[1]
+    value = get_ttl(target)
+    if value is None:
+        print(f"\n[!] {target} no responde a ping\n")
+        sys.exit(1)
+    print(f"\n\t{target} (ttl -> {value}): {get_os(value)}")

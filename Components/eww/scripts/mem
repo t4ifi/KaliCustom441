@@ -1,31 +1,13 @@
 #!/bin/bash
+# Siempre imprime algo: un valor vacío impide que EWW abra la barra
 
-# Memory used by percentage
-mem_perc() {
-	printf "%.0f\n" $(free -m | grep Mem | awk '{print ($3/$2)*100}')
-}
+perc() { free -m | awk -v r="$1" '$1==r {printf "%.0f\n", $2 ? $3*100/$2 : 0}'; }
+val()  { free -h --si | awk -v r="$1" '$1==r {print $3}'; }
 
-# Memory used by value
-mem_val() {
-	printf $(free -h --si | grep Mem | awk '{print($3)}')
-}
-
-# Swap
-swap_val() {
-	printf $(free -h --si | grep Swap | awk '{print($3)}')	
-}
-
-# Swap (Percentage)
-swap_perc() {
-	printf "%.0f\n" $(free -m | grep Swap | awk '{print ($3/$2)*100}')
-}
-
-if [[ "$1" == "--mem_perc" ]]; then
-	mem_perc
-elif [[ "$1" == "--mem_val" ]]; then
-	mem_val
-elif [[ "$1" == "--swap_perc" ]]; then
-	swap_perc
-elif [[ "$1" == "--swap_val" ]]; then
-	swap_val
-fi
+export LC_ALL=C
+case "$1" in
+    --mem_perc)  perc Mem: ;;
+    --mem_val)   val Mem: ;;
+    --swap_perc) perc Swap: ;;
+    --swap_val)  val Swap: ;;
+esac

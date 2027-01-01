@@ -1,0 +1,275 @@
+# shellcheck shell=bash
+# Gestor de ventanas, compositor, bloqueo, barra lateral, panel y atajos
+
+register xfwm4 default "Decoración de ventanas Everblush y márgenes"
+mod_xfwm4_install() {
+    local g=/general
+    need_xfconf
+    install_tree "$ROOT_DIR/Components/GTK-XFWM-Everblush-Theme/Everblush-xfwm" "$HOME/.themes/Everblush-xfwm"
+    # Solo aspecto. No se tocan foco, desplazamiento ni comportamiento de ventanas.
+    xf_set xfwm4 $g/theme string Everblush-xfwm
+    xf_set xfwm4 $g/button_layout string "|"
+    xf_set xfwm4 $g/title_font string "Roboto 0"
+    xf_set xfwm4 $g/title_alignment string left
+    xf_set xfwm4 $g/placement_mode string center
+    xf_set xfwm4 $g/cycle_tabwin_mode int 1
+    xf_set xfwm4 $g/margin_top int 12
+    xf_set xfwm4 $g/margin_bottom int 12
+    xf_set xfwm4 $g/margin_right int 12
+    xf_set xfwm4 $g/margin_left int 72
+    xf_set xsettings /Gtk/DecorationLayout string ":"
+}
+
+register picom default "Compositor Picom (con vuelta automática al de XFCE si falla)"
+mod_picom_install() {
+    apt_ensure picom
+    need_xfconf
+    install_file "$ROOT_DIR/Components/picom-config/picom.conf" "$HOME/.config/picom/picom.conf"
+    install_file "$ROOT_DIR/templates/bin/kc441-picom" "$HOME/.local/bin/kc441-picom" 755
+    render_file "$ROOT_DIR/templates/autostart/kc441-picom.desktop" "$HOME/.config/autostart/kc441-picom.desktop"
+    # Dos compositores a la vez corrompen la pantalla: se apaga el de xfwm4
+    xf_set xfwm4 /general/use_compositing bool false
+    if is_dry; then return 0; fi
+    if in_xfce_session; then
+        "$HOME/.local/bin/kc441-picom" restart 9>&- >> "$LOG_FILE" 2>&1 ||
+            warn "Picom no arrancó; queda activo el compositor de XFCE"
+    fi
+}
+mod_picom_before_undo() {
+    [[ -x "$HOME/.local/bin/kc441-picom" ]] && "$HOME/.local/bin/kc441-picom" stop >/dev/null 2>&1
+    return 0
+}
+
+register lock default "Bloqueo de pantalla i3lock-color Everblush"
+mod_lock_install() {
+    # i3lock-color sustituye a i3lock: es el único paquete que se permite quitar
+    APT_ALLOW_REMOVE="i3lock" apt_ensure i3lock-color
+    install_file "$ROOT_DIR/Components/i3lock-color-everblush/i3lock-everblush" "$HOME/.local/bin/i3lock-everblush" 755
+    need_xfconf
+    # Sin comprobarlo, un i3lock normal dejaría el equipo sin bloqueo
+    if ! is_dry && ! grep -q "insidever-color" "$(command -v i3lock || echo /dev/null)"; then
+        error "El i3lock instalado no es i3lock-color; no se cambia el bloqueo"
+        return 1
+    fi
+    xf_set xfce4-session /general/LockCommand string "$HOME/.local/bin/i3lock-everblush"
+}
+
+register eww default "Barra lateral EWW (se compila; tarda varios minutos)"
+EWW_URL=https://github.com/elkowar/eww.git
+EWW_COMMIT=48f5aa8b379adf29da0b0bb9ca04164f65d8bdaa
+mod_eww_install() {
+    local bin="$HOME/.local/bin/eww"
+    apt_ensure jq curl brightnessctl pulseaudio-utils
+    if [[ -x "$bin" ]] || has eww; then
+        log "EWW ya está instalado"
+    else
+        apt_ensure build-essential pkg-config cargo libgtk-3-dev libdbusmenu-gtk3-dev
+        git_fetch "$EWW_URL" "$EWW_COMMIT" eww
+        cargo_build "$FETCHED_DIR" --no-default-features --features x11
+        if is_dry; then sim "instalar eww en $bin"
+        else install_file "$FETCHED_DIR/target/release/eww" "$bin" 755; fi
+    fi
+    install_tree "$ROOT_DIR/Components/eww" "$HOME/.config/eww"
+    if ! is_dry; then find "$HOME/.config/eww/scripts" -type f -exec chmod 755 {} +; fi
+    install_file "$ROOT_DIR/templates/bin/kc441-sidebar" "$HOME/.local/bin/kc441-sidebar" 755
+    # Ajustes personales (clave y ciudad): solo se crean si no existen
+    [[ -e "$KC_CONFIG/weather.conf" ]] || install_file "$ROOT_DIR/templates/weather.conf" "$KC_CONFIG/weather.conf" 600
+}
+mod_eww_verify() { [[ -x "$HOME/.local/bin/eww" ]] || has eww; }
+mod_eww_before_undo() {
+    local bin; bin=$(command -v eww || echo "$HOME/.local/bin/eww")
+    [[ -x "$bin" ]] && pgrep -u "$UID" -x eww >/dev/null && "$bin" kill >/dev/null 2>&1
+    return 0
+}
+
+# --- Panel --------------------------------------------------------------------
+# Se crea un panel nuevo con identificadores propios (panel 441, plugins 44101 a
+# 44117). Los paneles y plugins del usuario quedan guardados sin modificar, y
+# desinstalar consiste en volver a activarlos.
+register panel default "Panel lateral XFCE con Docklike, Whisker Menu y monitores"
+PANEL_ID=441
+mod_panel_install() {
+    local c=xfce4-panel P="/panels/panel-$PANEL_ID" d="$HOME/.config/xfce4/panel"
+    local geo x=36 y=540 w h ox oy ids=() old=() id wm="/plugins/plugin-44108"
+    need_xfconf
+    if ! is_dry && ! in_xfce_session; then
+        error "El panel solo puede instalarse desde una sesión XFCE"; return 1
+    fi
+    apt_ensure xfce4-docklike-plugin xfce4-whiskermenu-plugin xfce4-genmon-plugin
+    apt_ensure --optional xfce4-pulseaudio-plugin xfce4-power-manager-plugins x11-xserver-utils
+
+    if is_installed panel && [[ "${FORCE:-0}" != 1 ]] && grep -qx "$PANEL_ID" <<< "$(xf_get $c /panels)"; then
+        info "El panel ya está instalado; conservo tus ajustes (--force lo reaplica)"; return 0
+    fi
+
+    install_tree "$ROOT_DIR/Components/home-config/.assets" "$KC_DATA/assets"
+    install_tree "$ROOT_DIR/Components/xfce4-config/genmon-scripts" "$KC_DATA/genmon"
+    if ! is_dry; then find "$KC_DATA/genmon" -type f -exec chmod 755 {} +; fi
+
+    if ! is_dry; then panel_stop; fi      # desde aquí, cualquier fallo lo vuelve a abrir
+
+    install_file "$ROOT_DIR/Components/xfce4-config/xfce4/panel/docklike-3.rc" "$d/docklike-44103.rc"
+    render_file "$ROOT_DIR/Components/xfce4-config/xfce4/panel/launcher-1/16518400331.desktop" \
+        "$d/launcher-44101/kc441-logout.desktop"
+
+    # Posición según el monitor principal real (el original era fijo para 1080p)
+    geo=$(xrandr --query 2>/dev/null | awk '
+        $2=="connected" && match($0, /[0-9]+x[0-9]+\+[0-9]+\+[0-9]+/) {
+            g=substr($0, RSTART, RLENGTH); if (!first) first=g; if ($3=="primary") prim=g }
+        END {print prim ? prim : first}') || geo=""
+    if [[ "$geo" =~ ^([0-9]+)x([0-9]+)\+([0-9]+)\+([0-9]+)$ ]]; then
+        w=${BASH_REMATCH[1]} h=${BASH_REMATCH[2]} ox=${BASH_REMATCH[3]} oy=${BASH_REMATCH[4]}
+        x=$((ox + 36)); y=$((oy + h / 2))
+        log "Monitor principal ${w}x${h}+${ox}+${oy}"
+    fi
+
+    # Plugins: solo los que existen de verdad. Uno ausente muestra un error en el panel.
+    panel_plugin 44108 whiskermenu
+    panel_plugin 44104 pager
+    if plugin_exists docklike; then panel_plugin 44103 docklike; else panel_plugin 44103 tasklist; fi
+    panel_plugin 44107 separator
+    panel_plugin 44106 systray
+    panel_plugin 44112 separator
+    panel_plugin 44115 genmon
+    panel_plugin 44117 genmon
+    panel_plugin 44116 genmon
+    panel_plugin 44102 separator
+    panel_plugin 44109 pulseaudio
+    panel_plugin 44110 power-manager-plugin
+    panel_plugin 44101 launcher
+
+    xf_set $c /plugins/plugin-44104/rows uint 4
+    xf_set $c /plugins/plugin-44104/miniature-view bool false
+    xf_set $c /plugins/plugin-44104/workspace-scrolling bool false
+    xf_set $c /plugins/plugin-44107/expand bool true
+    xf_set $c /plugins/plugin-44107/style uint 0
+    xf_set $c /plugins/plugin-44112/expand bool false
+    xf_set $c /plugins/plugin-44106/square-icons bool true
+    xf_set $c /plugins/plugin-44106/single-row bool true
+    xf_set $c /plugins/plugin-44106/symbolic-icons bool true
+    xf_set $c /plugins/plugin-44106/show-frame bool false
+    xf_set $c /plugins/plugin-44109/enable-keyboard-shortcuts bool true
+    xf_set_array $c /plugins/plugin-44101/items string kc441-logout.desktop
+
+    # genmon 4.3 y Whisker Menu actuales guardan sus ajustes en xfconf, no en .rc
+    genmon_plugin 44115 cpu.sh 2000
+    genmon_plugin 44116 datetime.sh 1000
+    genmon_plugin 44117 mem.sh 2000
+
+    xf_set $c $wm/button-icon string "$KC_DATA/assets/icons/shield.svg"
+    xf_set $c $wm/show-button-title bool false
+    xf_set $c $wm/show-button-icon bool true
+    xf_set $c $wm/launcher-show-description bool false
+    xf_set $c $wm/launcher-show-tooltip bool false
+    xf_set $c $wm/launcher-icon-size int 1
+    xf_set $c $wm/category-icon-size int -1
+    xf_set $c $wm/view-mode int 1
+    xf_set $c $wm/recent-items-max int 0
+    xf_set $c $wm/position-commands-alternate bool true
+    xf_set $c $wm/profile-shape int 2
+    xf_set $c $wm/menu-width int 422
+    xf_set $c $wm/menu-height int 588
+    xf_set $c $wm/menu-opacity int 90
+    # El bloqueo pasa por xflock4: usa i3lock si está y, si no, el de XFCE
+    xf_set $c $wm/command-lockscreen string xflock4
+    xf_set $c $wm/show-command-lockscreen bool true
+    xf_set $c $wm/show-command-settings bool false
+    xf_set $c $wm/show-command-profile bool false
+    xf_set $c $wm/show-command-menueditor bool false
+    xf_set_array $c $wm/favorites string thunar.desktop firefox-esr.desktop kitty.desktop \
+        xfce4-terminal-emulator.desktop xfce4-taskmanager.desktop
+
+    xf_set $c "$P/position" string "p=0;x=$x;y=$y"
+    xf_set $c "$P/position-locked" bool true
+    xf_set $c "$P/mode" uint 2
+    xf_set $c "$P/size" uint 45
+    xf_set $c "$P/icon-size" uint 16
+    xf_set $c "$P/length" uint 98
+    xf_set $c "$P/length-adjust" bool false
+    xf_set $c "$P/autohide-behavior" uint 0
+    xf_set $c "$P/background-style" uint 1
+    xf_set_array $c "$P/background-rgba" double 0.094118 0.121569 0.129412 1
+    xf_set_array $c "$P/plugin-ids" int "${ids[@]}"
+
+    # Último paso: activar el panel. Hasta aquí no ha cambiado nada visible.
+    if [[ "${KEEP_PANELS:-0}" == 1 ]]; then
+        while IFS= read -r id; do [[ "$id" =~ ^[0-9]+$ && "$id" != "$PANEL_ID" ]] && old+=("$id"); done \
+            <<< "$(xf_get $c /panels)"
+    fi
+    xf_set_array $c /panels int "${old[@]}" "$PANEL_ID"
+    if is_dry; then return 0; fi
+    panel_start
+}
+
+plugin_exists() {
+    local base
+    case "$1" in
+        pager|separator|systray|launcher|tasklist) return 0 ;;   # internos del panel
+    esac
+    for base in /usr/share /usr/local/share; do
+        [[ -f "$base/xfce4/panel/plugins/$1.desktop" ]] && return 0
+    done
+    return 1
+}
+# Usa «ids» de mod_panel_install (bash tiene ámbito dinámico)
+panel_plugin() {
+    if ! plugin_exists "$2" && ! is_dry; then warn "Plugin $2 no disponible; se omite"; return 0; fi
+    xf_set xfce4-panel "/plugins/plugin-$1" string "$2"
+    ids+=("$1")
+}
+genmon_plugin() {
+    local b="/plugins/plugin-$1"
+    xf_set xfce4-panel "$b/command" string "$KC_DATA/genmon/$2"
+    xf_set xfce4-panel "$b/use-label" bool false
+    xf_set xfce4-panel "$b/update-period" int "$3"
+    xf_set xfce4-panel "$b/enable-single-row" bool true
+    xf_set xfce4-panel "$b/font" string "Roboto 10"
+}
+
+mod_panel_verify() {
+    pgrep -u "$UID" -x xfce4-panel >/dev/null || { error "El panel no está activo"; return 1; }
+    grep -qx "$PANEL_ID" <<< "$(xf_get xfce4-panel /panels)" || { error "El panel no quedó activado"; return 1; }
+}
+mod_panel_before_undo() { have_xfconf && panel_stop; return 0; }
+mod_panel_after_undo()  { panel_start; }
+
+# --- Atajos -------------------------------------------------------------------
+register shortcuts default "Atajos de teclado (sin pisar los que ya uses)"
+mod_shortcuts_install() {
+    local b="$HOME/.local/bin" n
+    need_xfconf
+    # Sin «override», XFCE ignora la rama custom y la recrea al iniciar sesión
+    if ! is_dry && [[ "$(xf_get xfce4-keyboard-shortcuts /commands/custom/override)" != true ]]; then
+        warn "XFCE aún no ha creado tus atajos; cierra y abre sesión y repite: --only shortcuts"
+        return 0
+    fi
+    bind_key commands "<Super>Return" kitty
+    bind_key commands "<Super>space" "rofi -show drun -theme nord"
+    bind_key commands "<Super>s" "$b/kc441-sidebar"
+    bind_key commands "<Super>c" "$b/kc441-picom toggle"
+    bind_key commands "<Super>l" xflock4
+    bind_key commands "<Primary><Alt>p" "xfce4-display-settings --minimal"
+    bind_key commands "<Primary><Alt>x" xkill
+    bind_key commands "<Primary><Alt>m" xfce4-taskmanager
+    bind_key commands "<Primary><Alt>s" xfce4-screenshooter
+    bind_key xfwm4 "<Super>q" close_window_key
+    for n in 1 2 3 4 5 6 7 8 9; do bind_key xfwm4 "<Super>$n" "workspace_${n}_key"; done
+}
+
+# bind_key commands|xfwm4 tecla acción
+bind_key() {
+    local ch=xfce4-keyboard-shortcuts group cur
+    if [[ "$1" == commands ]] && ! is_dry && ! has "${3%% *}"; then
+        info "Atajo $2 omitido: falta ${3%% *}"; return 0
+    fi
+    for group in commands xfwm4; do
+        cur=$(xf_get $ch "/$group/custom/$2") || continue
+        [[ -n "$cur" ]] || continue
+        if [[ "$group" == "$1" && "$cur" == "$3" ]]; then return 0; fi
+        if [[ "${FORCE_SHORTCUTS:-0}" != 1 ]]; then
+            warn "Atajo $2 ya en uso ($cur); lo respeto (--force-shortcuts lo cambia)"; return 0
+        fi
+        if [[ "$group" != "$1" ]]; then xf_reset $ch "/$group/custom/$2"; fi
+    done
+    xf_set $ch "/$1/custom/$2" string "$3"
+}

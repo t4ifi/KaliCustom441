@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Picom (KaliCustom441)
+Comment=Compositor con vuelta automática al de XFCE si falla
+Exec=@HOME@/.local/bin/kc441-picom start
+OnlyShowIn=XFCE;
+Terminal=false
+StartupNotify=false

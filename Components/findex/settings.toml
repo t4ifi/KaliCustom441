@@ -6,6 +6,6 @@ decorate_window = false
 close_window_on_losing_focus = true
 query_placeholder = "Search for applications"
 icon_size = 32
-toggle_key = "<Shift>space"
+toggle_key = "<Super><Shift>space"
 min_score = 5
 result_size = 10

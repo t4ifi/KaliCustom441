@@ -1,19 +1,7 @@
 #!/usr/bin/env bash
 
-MEM=$(printf "%.0f\n" $(free -m | grep Mem | awk '{print ($3/$2)*100}'))
-readonly ICON="$HOME/.assets/icons/pie-chart.svg"
+readonly ICON="$(dirname "$(readlink -f "$0")")/../assets/icons/pie-chart.svg"
+MEM=$(awk '/^MemTotal/ {t=$2} /^MemAvailable/ {a=$2} END {printf "%.0f", t ? (t-a)*100/t : 0}' /proc/meminfo)
 
-# Panel
-INFO="<img>${ICON}</img>"
-INFO+="<txt>${MEM}%</txt>"
-
-# Tooltip
-MORE_INFO="<tool>"
-MORE_INFO+="MEM Usage: ${MEM}%"
-MORE_INFO+="</tool>"
-
-# Panel Print
-echo -e "${INFO}"
-
-# Tooltip Print
-echo -e "${MORE_INFO}"
+echo "<img>${ICON}</img><txt>${MEM}%</txt>"
+echo "<tool>MEM Usage: ${MEM}%</tool>"

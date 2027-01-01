@@ -7,7 +7,7 @@
   		  		 :space-evenly "false"
 
   		  		 (button :class "reload"
-  		  		 		 :onclick "scripts/weather_reload" 
+  		  		 		 :onclick "~/.config/eww/scripts/weather_reload &" 
       				(label  :text ""
              				:halign "end"))
 

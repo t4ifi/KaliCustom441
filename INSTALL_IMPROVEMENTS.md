@@ -1,3 +1,5 @@
+> **Documento histórico.** Describe el instalador 2.0, ya sustituido, y varias de sus afirmaciones no eran correctas. Consulta [README.md](README.md) y [docs/DIAGNOSTICO.md](docs/DIAGNOSTICO.md).
+
 # 🔧 Mejoras al Sistema de Instalación
 
 ## 📋 Resumen de Cambios

@@ -8,13 +8,16 @@
 # Documentation of Icons to use for weather
 # https://erikflowers.github.io/weather-icons/api-list.html
 
+CONF="$HOME/.config/kalicustom441/weather.conf"
+CACHE="${XDG_RUNTIME_DIR:-/tmp}/kc441-weather-$(id -u)"
+
 updateweather() {
-[ -d /tmp/weather ] || mkdir /tmp/weather
-# Grab your own key from openweathermap
-KEY="60d7b980f7da638967fed7f0aaf80f84"
-ID="4517009"
-UNIT="metric"
-weat=$(curl -sf "https://api.openweathermap.org/data/2.5/weather?id="$ID"&appid="$KEY"&units="$UNIT"")
+mkdir -p "$CACHE" || exit 0
+# Clave y ciudad: ~/.config/kalicustom441/weather.conf
+KEY="" ID="" UNIT="metric"
+[ -r "$CONF" ] && . "$CONF"
+[ -n "$KEY" ] && [ -n "$ID" ] || exit 0
+weat=$(curl -sf --max-time 10 "https://api.openweathermap.org/data/2.5/weather?id=$ID&appid=$KEY&units=$UNIT") || exit 0
 
 ID=$(echo "$weat" | jq -r ".weather[].id")
 LOCATION=$(echo "$weat" | jq -r ".name")
@@ -192,16 +195,16 @@ if [ "$desc" = "" ]; then
   desc="N/A"
   icon=""
 fi
-echo "$weat" | jq ".main.temp" | cut -d "." -f 1 > /tmp/weather/temp
-echo "$LOCATION" > /tmp/weather/location
-echo "$desc" > /tmp/weather/description
-echo "$icon" > /tmp/weather/icon
+echo "$weat" | jq ".main.temp" | cut -d "." -f 1 > "$CACHE/temp"
+echo "$LOCATION" > "$CACHE/location"
+echo "$desc" > "$CACHE/description"
+echo "$icon" > "$CACHE/icon"
 }
 
 case $1 in
-  --icon) cat /tmp/weather/icon ;;
-  --desc) cat /tmp/weather/description ;;
-  --temp) cat /tmp/weather/temp ;;
-  --location) cat /tmp/weather/location ;;
+  --icon) cat "$CACHE/icon" 2>/dev/null || echo " " ;;
+  --desc) cat "$CACHE/description" 2>/dev/null || echo "N/A" ;;
+  --temp) cat "$CACHE/temp" 2>/dev/null || echo "--" ;;
+  --location) cat "$CACHE/location" 2>/dev/null || echo "N/A" ;;
   *) updateweather ;;
 esac

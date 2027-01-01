@@ -4,87 +4,84 @@
 [![Shell Script](https://img.shields.io/badge/Shell_Script-121011?style=for-the-badge&logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
 
-## 📋 Descripción
+Personalización de Kali Linux con XFCE4: tema Everblush, panel lateral, Kitty, ZSH con Powerlevel10k, Rofi, Picom, barra EWW y bloqueo i3lock-color.
 
-Script de configuración automática para Kali Linux que transforma tu entorno en un sistema estético y eficiente. Este proyecto reúne componentes de múltiples configuraciones tanto para la consola como para la interfaz gráfica XFCE4.
+> **Estado:** la versión 3 del instalador solo ha pasado validación estática. Pruébala antes en una máquina virtual siguiendo [docs/PRUEBAS.md](docs/PRUEBAS.md).
 
-## ✨ Características
+## Instalación
 
-- 🎨 **Tema Everblush personalizado** - Interfaz GTK y XFWM
-- 🖼️ **Iconos Nordzy Cyan Dark** - Pack de iconos moderno
-- 🖱️ **Cursores Radioactive Nord** - Cursores animados
-- 💻 **Kitty Terminal** - Terminal GPU-acelerada
-- 🐚 **ZSH + Powerlevel10k** - Shell moderna y personalizada
-- 📊 **Picom compositor** - Efectos de transparencia y sombras
-- 🎯 **Rofi launcher** - Lanzador de aplicaciones estilizado
-- 📈 **Panel XFCE4 customizado** - Con monitores de sistema
-- 🔒 **i3lock-color** - Pantalla de bloqueo personalizada
-- 📱 **EWW sidebar** - Widget de información del sistema
-- 🎪 **Docklike plugin** - Vista previa de ventanas en el panel
-- 🖼️ **Wallpapers customizados** - Colección de fondos de pantalla
-
-## 🚀 Instalación Rápida
+Desde una terminal dentro de tu sesión XFCE, con tu usuario normal (sin `sudo`):
 
 ```bash
 git clone https://github.com/t4ifi/KaliCustom441.git
 cd KaliCustom441
-chmod +x install.sh
-chmod +x docklike.sh
+./install.sh --check      # comprueba el sistema
+./install.sh --dry-run    # muestra lo que haría, sin cambiar nada
 ./install.sh
 ```
 
-> **⚠️ IMPORTANTE:** Después de la instalación, abre el archivo `~/ManualSteps.txt` y sigue los pasos de configuración manual.
+Necesitas Kali con XFCE 4.16 o posterior, internet y 3 GB libres. La contraseña de `sudo` se pide solo para paquetes y para LightDM. Al terminar, cierra sesión y vuelve a entrar.
 
-## 📦 Requisitos Previos
+## Componentes
 
-- Kali Linux (probado en versiones recientes)
-- Entorno de escritorio XFCE4
-- Conexión a internet estable
-- Al menos 2GB de espacio libre en disco
-- Usuario con privilegios sudo
+`./install.sh --list` muestra cuáles hay y cuáles tienes instalados.
 
-## 🛠️ Componentes Instalados
+| Componente | Qué hace |
+|---|---|
+| `legacy` | Repara restos del instalador antiguo |
+| `fonts`, `gtk-theme`, `icons`, `cursors`, `wallpapers` | Aspecto: Everblush, Nordzy Cyan Dark, Radioactive Nord, fuentes y fondos |
+| `tools`, `scripts` | Herramientas de consola y scripts propios |
+| `zsh`, `kitty`, `rofi`, `xfce4-terminal`, `neofetch`, `kvantum` | Shell y aplicaciones |
+| `xfwm4`, `picom`, `lock`, `eww`, `panel`, `shortcuts` | Escritorio |
+| `lightdm` | Pantalla de inicio de sesión |
+| `root-zsh`, `findex` | Opcionales: `--with-optional` o `--only` |
 
-### Terminal y Shell
-- **Kitty** - Terminal moderna
-- **ZSH** - Shell avanzada
-- **Powerlevel10k** - Tema para ZSH
-- **Plugins ZSH:**
-  - zsh-syntax-highlighting
-  - zsh-autosuggestions
-  - zsh-sudo
+```bash
+./install.sh --only zsh,kitty     # solo algunos
+./install.sh --skip eww           # todos menos algunos
+./install.sh --keep-panels        # añade el panel sin ocultar los tuyos
+```
 
-### Herramientas del Sistema
-- **Picom** - Compositor con efectos
-- **Rofi** - Lanzador de aplicaciones
-- **Neofetch** - Información del sistema
-- **lsd** - Comando ls mejorado
-- **bat** - Comando cat mejorado
-- **feh** - Visor de imágenes
-- **scrot** - Captura de pantalla
+## Atajos
 
-### Interfaz Gráfica
-- **Tema Everblush** - GTK y XFWM
-- **Iconos Nordzy Cyan Dark**
-- **Cursores Radioactive Nord**
-- **Docklike Panel Plugin**
-- **LightDM personalizado**
+| Teclas | Acción |
+|---|---|
+| `Super+Enter` | Kitty |
+| `Super+Espacio` | Rofi |
+| `Super+S` | Barra lateral EWW |
+| `Super+C` | Activar o desactivar Picom |
+| `Super+L` | Bloquear |
+| `Super+Q` | Cerrar ventana (el tema no muestra botones) |
+| `Super+1`…`9` | Cambiar de escritorio |
 
-## 📖 Pasos Post-Instalación
+Si ya usabas alguna combinación, se respeta y el instalador te avisa. `--force-shortcuts` la sustituye.
 
-Después de ejecutar el script, necesitas completar algunos pasos manualmente:
+## Deshacer
 
-1. **Configurar LightDM** - Tema e iconos
-2. **Ajustar wallpapers** - Desde `~/.local/share/wallpapers`
-3. **Configurar docklike** - Plugin del panel
-4. **Ajustar rutas** - En archivos de configuración del panel
-5. **Activar eww sidebar** - Con `Shift + S`
+```bash
+./install.sh --uninstall panel,picom   # quita componentes y recupera lo anterior
+./install.sh --uninstall all
+./install.sh --list-backups
+./install.sh --restore original        # vuelve al estado previo a la primera instalación
+./install.sh --remove-packages         # quita los paquetes que instaló el proyecto
+```
 
-Ver `~/ManualSteps.txt` para instrucciones detalladas.
+Backups y logs están en `~/.local/state/kalicustom441/`. Restaurar funciona también desde una consola (`Ctrl+Alt+F3`) si el escritorio no responde.
 
-## 🎨 Vista Previa
+**Si usaste el instalador antiguo** y quieres recuperar tu XFCE de entonces, cierra la sesión gráfica, entra en una consola y ejecuta `./install.sh --recover-legacy`.
 
-## 🎨 Vista Previa
+## Cómo está organizado
+
+- `install.sh`: opciones y orden de ejecución.
+- `lib/`: logs, detección del sistema, backups, xfconf y paquetes.
+- `modules/`: una función de instalación por componente.
+- `templates/`: archivos generados y scripts nuevos.
+- `Components/`, `Config/`, `fonts/`, `rofi/`, `scripts/`: recursos originales.
+- `tests/`: validación estática y prueba del núcleo en un HOME temporal.
+
+Más información: [diagnóstico](docs/DIAGNOSTICO.md), [pruebas](docs/PRUEBAS.md) y [solución de problemas](TROUBLESHOOTING.md).
+
+## Vista previa
 
 ### Escritorio Principal
 ![Desktop](https://github.com/t4ifi/KaliCustom441/blob/main/Preview/DESK.PNG)
@@ -124,65 +121,6 @@ Este proyecto es una recopilación y mejora de configuraciones de múltiples fue
 - [S4vitar](https://github.com/s4vitar) - Inspiración y herramientas
 - [ZLCube](https://github.com/zlcube) - Proyecto original base
 
-## 🐛 Solución de Problemas
+## Licencia
 
-### El script falla durante la instalación
-```bash
-# Verifica que tienes todas las dependencias
-sudo apt update
-sudo apt upgrade
-```
-
-### Picom no inicia automáticamente
-```bash
-# Añádelo manualmente a autostart
-echo "picom &" >> ~/.config/autostart/picom.desktop
-```
-
-### Los iconos no se muestran correctamente
-```bash
-# Reconstruye la caché de iconos
-gtk-update-icon-cache ~/.local/share/icons/Nordzy-cyan-dark-MOD
-```
-
-### El panel XFCE no se ve bien
-```bash
-# Reinicia el panel
-xfce4-panel -r
-```
-
-## 📝 Notas Importantes
-
-- ⚠️ **Backup recomendado**: Haz respaldo de tus configuraciones antes de ejecutar el script
-- 🔧 **Personalización**: Puedes modificar los archivos de configuración en `~/.config/`
-- 📦 **Espacio en disco**: Se requieren ~2GB para todos los componentes
-- ⏱️ **Tiempo de instalación**: Aproximadamente 15-30 minutos dependiendo de tu conexión
-
-## 📄 Licencia
-
-Este proyecto está bajo la licencia MIT. Ver el archivo `LICENSE` para más detalles.
-
-## 🌟 Contribuciones
-
-Las contribuciones son bienvenidas! Si encuentras algún error o tienes sugerencias:
-
-1. Fork el proyecto
-2. Crea una rama para tu feature (`git checkout -b feature/AmazingFeature`)
-3. Commit tus cambios (`git commit -m 'Add: AmazingFeature'`)
-4. Push a la rama (`git push origin feature/AmazingFeature`)
-5. Abre un Pull Request
-
-## 📞 Soporte
-
-Si tienes problemas o preguntas:
-- 🐛 Abre un [Issue](https://github.com/t4ifi/KaliCustom441/issues)
-- 💬 Consulta el archivo `Manual.txt` o `TROUBLESHOOTING.md`
-- 📧 Contacta al mantenedor
-
----
-
-⭐ Si te gusta este proyecto, dale una estrella en GitHub!
-
-**Hecho con ❤️ para la comunidad de Kali Linux**
-
-
+MIT. Ver [LICENSE](LICENSE).

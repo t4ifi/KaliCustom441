@@ -2,6 +2,25 @@
 
 Todos los cambios notables en este proyecto serán documentados aquí.
 
+## [3.0.0] - Sin publicar
+
+Instalador reconstruido. Pendiente de probar en Kali: ver [docs/PRUEBAS.md](docs/PRUEBAS.md).
+
+### Añadido
+- Instalación por componentes, simulación, backups con fecha, restauración y desinstalación.
+- Deshacer automático si un componente falla o la instalación se interrumpe.
+- Panel con identificadores propios: los paneles del usuario no se modifican.
+- Picom vuelve al compositor de XFCE si no arranca.
+
+### Cambiado
+- Ajustes de XFCE mediante xfconf, uno a uno; ya no se copia `~/.config/xfce4`.
+- `.zshrc`, `.Xresources`, `gtk.css` y `kitty.conf` reciben un bloque delimitado en vez de reemplazarse. `.profile` no se toca.
+- Picom, Docklike, lsd y kitty se instalan desde los repositorios de Kali.
+- Barra lateral con `Super+S` y bloqueo con `Super+L` (antes `Mayúscula+S` y `Mayúscula+L`).
+
+### Retirado de la instalación (los archivos siguen en el repositorio)
+- `kitty/`, `lsd.deb`, `Config/sxhkd` y los XML de `Components/xfce4-config`. Motivos en el diagnóstico.
+
 ## [2.0.0] - 2025-10-25
 
 ### 🎉 Nueva versión mejorada

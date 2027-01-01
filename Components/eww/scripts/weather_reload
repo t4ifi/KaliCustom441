@@ -1,3 +1,8 @@
 #!/bin/sh
-# I know this sucks and perhaps I don't have any better idea
-~/.config/eww/scripts/weather & eww reload
+# Descarga el tiempo y actualiza la barra sin recargarla entera
+PATH="$HOME/.local/bin:$PATH"
+w="$HOME/.config/eww/scripts/weather"
+"$w"
+eww -c "$HOME/.config/eww" update \
+    "weathericon=$("$w" --icon)" "tempt=$("$w" --temp)" \
+    "descr=$("$w" --desc)" "location=$("$w" --location)"
