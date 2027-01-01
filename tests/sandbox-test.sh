@@ -126,6 +126,42 @@ rm -f "$stub/calls"; quiet uninstall_component c4
 t "desinstalar reinstala Firefox" grep -q 'install .* firefox-esr$' <(calls)
 t "y recupera la alternativa" grep -qx 'alt --auto x-www-browser' <(calls)
 
+echo "Kali y Debian"
+OS_ID="" OS_VER=""
+os_field() { case "$1" in ID) echo "$OS_ID" ;; VERSION_ID) echo "$OS_VER" ;; esac; }
+sys() { OS_ID="$1" OS_VER="$2"; }
+sys kali 2026.4;  t "Kali es compatible" is "$(distro_support) $(main_terminal)" "ok qterminal"
+sys debian 13;    t "Debian 13 es compatible" is "$(distro_support) $(main_terminal)" "ok xfce4-terminal"
+sys debian 12;    t "Debian 12 se rechaza" is "$(distro_support)" antiguo
+sys debian "";    t "Debian de pruebas solo avisa" is "$(distro_support)" sin-probar
+sys ubuntu 26.04; t "otros sistemas solo avisan" is "$(distro_support)" sin-probar
+(
+    # Los módulos reales, con APT, xfconf y descargas anulados
+    for f in "$ROOT_DIR"/modules/*.sh; do source "$f"; done
+    set -e
+    need_xfconf() { :; }; xf_set() { :; }; xf_set_array() { :; }; set_alternative() { :; }; menu_favorite() { :; }
+    log_pkgs() { printf '%s\n' "$@" >> "$STUB/pkgs"; }; apt_ensure() { log_pkgs "$@"; }
+    pkg_available() { return 1; }; pkg_installed() { return 1; }
+    apt_remove() { shift; printf 'quitar %s\n' "$@" >> "$STUB/pkgs"; }
+    dpkg-query() { case "$*" in
+        *firefox*) printf 'ii \tfirefox-esr\n' ;;
+        *Provides*) printf 'ii \t%s\tx-terminal-emulator\n' kitty qterminal xfce4-terminal xterm ;; esac; }
+    dpkg() { [[ "$2 $3" == "4.1.1-1 lt" ]]; }
+    no_firefox_placeholder() { log_pkgs marcador; }
+    CUR_COMP=c5; RUN_DIR=""; run_begin
+    one() { : > "$STUB/pkgs"; "$@" >/dev/null 2>&1 || true; cp "$STUB/pkgs" "$STUB/$OS_ID-$1"; }
+    for s in "kali 2026.4" "debian 13"; do sys $s; one mod_terminals_install; one mod_browser_install; done
+    pkg_version() { echo 4.1.1-1; }; genmon_plugin 44115 cpu.sh 2000 >/dev/null 2>&1
+    pkg_version() { echo 4.3.0-1; }; genmon_plugin 44117 mem.sh 2000 >/dev/null 2>&1
+)
+has_line() { grep -qxF -- "$2" "$STUB/$1"; }
+t "Kali conserva QTerminal y quita xfce4-terminal" eval 'has_line kali-mod_terminals_install "quitar xfce4-terminal" && ! has_line kali-mod_terminals_install "quitar qterminal"'
+t "Debian conserva xfce4-terminal" eval 'has_line debian-mod_terminals_install "quitar xterm" && ! has_line debian-mod_terminals_install "quitar xfce4-terminal"'
+t "el paquete que sustituye a Firefox solo va en Kali" eval 'has_line kali-mod_browser_install marcador && ! has_line debian-mod_browser_install marcador'
+t "los dos quitan Firefox" eval 'has_line kali-mod_browser_install "quitar firefox-esr" && has_line debian-mod_browser_install "quitar firefox-esr"'
+t "genmon antiguo recibe su .rc" grep -q '^Command=.*/genmon/cpu.sh$' "$HOME/.config/xfce4/panel/genmon-44115.rc"
+t "genmon actual no lo necesita" test ! -e "$HOME/.config/xfce4/panel/genmon-44117.rc"
+
 echo "Guardián (XFCE simulado)"
 bin="$HOME/.local/bin"; mkdir -p "$bin" "$HOME/.config/gtk-3.0" "$HOME/.config/autostart" "$STUB/xf"
 cp "$ROOT_DIR/templates/bin/kc441-guardian" "$bin/"

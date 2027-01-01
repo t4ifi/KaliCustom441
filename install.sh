@@ -1,6 +1,6 @@
 #!/bin/bash
 # ==============================================================================
-# KaliCustom441 - Instalador modular para Kali Linux con XFCE4
+# KaliCustom441 - Instalador modular para Kali Linux y Debian con XFCE4
 # ==============================================================================
 # Ayuda: ./install.sh --help      Prueba sin cambios: ./install.sh --dry-run
 # ==============================================================================
@@ -28,7 +28,7 @@ unset _f
 
 usage() {
     cat <<EOF
-KaliCustom441 - personalización de Kali Linux XFCE4
+KaliCustom441 - personalización de XFCE4 para Kali y Debian
 
 Uso: ./install.sh [acción] [opciones]
 

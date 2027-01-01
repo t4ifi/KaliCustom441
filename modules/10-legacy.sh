@@ -55,7 +55,7 @@ mod_legacy_install() {
         if is_dry; then sim "comprobar si /root/.zshrc es un enlace a tu HOME"; return 0; fi
         need_root
         if as_root test -L /root/.zshrc && [[ "$(as_root readlink /root/.zshrc)" == "$HOME"/* ]]; then
-            install_sys_file /etc/skel/.zshrc /root/.zshrc 644
+            install_sys_file "$(skel_zshrc)" /root/.zshrc 644
             ok "/root/.zshrc ya no depende de un archivo de tu usuario"
         fi
     fi

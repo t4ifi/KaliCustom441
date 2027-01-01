@@ -15,7 +15,15 @@ fi
 zstyle ':completion:*' matcher-list '' 'm:{a-z}={A-Z}' 'm:{a-zA-Z}={A-Za-z}' 'r:|[._-]=* r:|=* l:|=*'
 zstyle ':completion:*' menu select=long
 
+# --- Historial (Kali ya lo configura; Debian no) ---
+if [[ -z "$HISTFILE" ]]; then
+  HISTFILE=~/.zsh_history HISTSIZE=2000 SAVEHIST=2000
+  setopt hist_ignore_dups hist_ignore_space share_history
+  bindkey -e
+fi
+
 # --- Alias ---
+if (( ! $+commands[neofetch] && $+commands[fastfetch] )); then alias neofetch=fastfetch; fi
 if (( $+commands[lsd] )); then
   alias ll='lsd -lh --group-dirs=first'
   alias la='lsd -a --group-dirs=first'

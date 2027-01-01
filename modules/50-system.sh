@@ -71,7 +71,7 @@ mod_root_zsh_install() {
         install_sys_tree "$tmp/conf" /root/.config/kalicustom441
     fi
     if as_root test -L /root/.zshrc || ! as_root test -f /root/.zshrc; then
-        cp /etc/skel/.zshrc "$tmp/zshrc"      # nunca un enlace a un archivo del usuario
+        cp "$(skel_zshrc)" "$tmp/zshrc"      # nunca un enlace a un archivo del usuario
     else
         as_root cat /root/.zshrc > "$tmp/zshrc"
     fi

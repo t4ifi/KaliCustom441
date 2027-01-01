@@ -8,6 +8,38 @@ os_field() {
     ( . /etc/os-release 2>/dev/null && eval "printf '%s' \"\${$1:-}\"" )
 }
 
+# --- Distribución ---------------------------------------------------------------
+# El mismo instalador sirve para Kali y Debian. Todo lo que cambia entre las dos
+# pasa por estas funciones o por comprobar si un paquete existe.
+
+is_kali() { [[ "$(os_field ID)" == kali ]]; }
+
+# ok | antiguo | sin-probar
+distro_support() {
+    local id ver; id=$(os_field ID); ver=$(os_field VERSION_ID)
+    case "$id" in
+        kali) echo ok ;;
+        debian) if [[ -z "$ver" ]] || (( ${ver%%.*} > 13 )); then echo sin-probar
+                elif (( ${ver%%.*} == 13 )); then echo ok
+                else echo antiguo; fi ;;
+        *) echo sin-probar ;;
+    esac
+}
+
+# Terminal principal de cada sistema: se conserva junto a kitty
+main_terminal() { if is_kali; then echo qterminal; else echo xfce4-terminal; fi; }
+
+main_terminal_desktop() {
+    local f
+    for f in "$(main_terminal)" xfce4-terminal-emulator; do
+        [[ -f "/usr/share/applications/$f.desktop" ]] && { echo "$f.desktop"; return 0; }
+    done
+    echo "$(main_terminal).desktop"
+}
+
+# Kali trae una plantilla de .zshrc; Debian no, y se parte de un archivo vacío
+skel_zshrc() { if [[ -f /etc/skel/.zshrc ]]; then echo /etc/skel/.zshrc; else echo /dev/null; fi; }
+
 pkg_version() { dpkg-query -W -f='${Version}' "$1" 2>/dev/null || true; }
 
 is_vm() { has systemd-detect-virt && systemd-detect-virt --vm --quiet; }
@@ -47,10 +79,19 @@ preflight() {
     ok "Usuario: $(id -un)"
 
     name=$(os_field PRETTY_NAME); ver=$(os_field VERSION_ID)
-    if [[ "$(os_field ID)" == kali ]]; then
-        ok "Sistema: ${name:-Kali} (${ver:-versión desconocida})"
-    else
-        warn "No es Kali Linux (${name:-desconocido}). Solo está pensado para Kali"
+    case "$(distro_support)" in
+        ok) ok "Sistema: ${name:-desconocido} (${ver:-versión desconocida})" ;;
+        antiguo) error "$name es demasiado antiguo: se necesita Debian 13 o posterior"; errors=$((errors + 1)) ;;
+        *) warn "${name:-Sistema desconocido}: no está probado. Los sistemas previstos son Kali y Debian 13" ;;
+    esac
+    # Debian no configura sudo si al instalarlo se eligió una contraseña de root
+    if [[ "${NO_ROOT:-0}" != 1 ]]; then
+        if ! has sudo; then
+            error "Falta sudo. Como root: apt install sudo && usermod -aG sudo $(id -un); después reinicia la sesión"
+            errors=$((errors + 1))
+        elif ! id -nG | grep -qwE 'sudo|wheel|kali-trusted'; then
+            warn "Tu usuario no está en el grupo sudo. Si falla: como root, usermod -aG sudo $(id -un) y reinicia la sesión"
+        fi
     fi
 
     if has xfce4-panel && has xfwm4; then
@@ -74,6 +115,8 @@ preflight() {
         ok "xfconf responde"
     else
         warn "xfconf no responde: no se podrán aplicar ajustes de XFCE"
+        has gdbus || warn "Falta gdbus: sudo apt install libglib2.0-bin"
+        has xfconf-query || warn "Falta xfconf-query: sudo apt install xfconf"
     fi
     if is_vm; then
         info "Máquina virtual ($(systemd-detect-virt 2>/dev/null)): Picom usará xrender"
@@ -95,7 +138,7 @@ preflight() {
         [[ -d "$ROOT_DIR/$name" ]] || { error "Falta la carpeta $name del repositorio"; errors=$((errors + 1)); }
     done
     if grep -q $'\r' "$ROOT_DIR/templates/bin/kc441-picom" 2>/dev/null; then
-        error "Los archivos tienen finales de línea de Windows (CRLF). Clona el repositorio con git dentro de Kali"
+        error "Los archivos tienen finales de línea de Windows (CRLF). Clona el repositorio con git dentro de Linux"
         errors=$((errors + 1))
     fi
 

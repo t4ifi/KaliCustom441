@@ -2,6 +2,12 @@
 
 Todos los cambios notables en este proyecto serán documentados aquí.
 
+## [3.3.0] - 2027-01-01
+
+### Añadido
+- Compatibilidad con Debian 13 en el mismo `install.sh`. Ver [docs/DEBIAN.md](docs/DEBIAN.md).
+- El bloqueo prueba `i3lock` antes de recurrir a `loginctl`, que no avisa si nadie bloquea.
+
 ## [3.2.0] - 2027-01-01
 
 ### Añadido

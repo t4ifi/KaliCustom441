@@ -48,16 +48,46 @@ mod_picom_before_undo() {
 
 register lock default "Bloqueo de pantalla i3lock-color Everblush"
 mod_lock_install() {
-    # i3lock-color sustituye a i3lock: es el único paquete que se permite quitar
-    APT_ALLOW_REMOVE="i3lock" apt_ensure i3lock-color
+    local own="$HOME/.local/bin/i3lock-color" locker=i3lock
+    if is_kali || pkg_installed i3lock-color || pkg_available i3lock-color; then
+        # Sustituye a i3lock: es el único paquete que se permite quitar
+        APT_ALLOW_REMOVE="i3lock" apt_ensure i3lock-color
+    else
+        # Debian no lo empaqueta: se compila solo para este usuario. El i3lock de
+        # Debian se queda: aporta /etc/pam.d/i3lock y sirve de respaldo.
+        apt_ensure i3lock
+        locker="$own"
+        if [[ ! -x "$own" ]]; then build_i3lock_color "$own"; fi
+    fi
     install_file "$ROOT_DIR/Components/i3lock-color-everblush/i3lock-everblush" "$HOME/.local/bin/i3lock-everblush" 755
     need_xfconf
     # Sin comprobarlo, un i3lock normal dejaría el equipo sin bloqueo
-    if ! is_dry && ! grep -q "insidever-color" "$(command -v i3lock || echo /dev/null)"; then
-        error "El i3lock instalado no es i3lock-color; no se cambia el bloqueo"
+    if ! is_dry && { ! grep -q "insidever-color" "$(command -v "$locker" || echo /dev/null)" ||
+                     ! "$locker" --version >/dev/null 2>&1; }; then
+        error "No hay un i3lock-color que funcione; no se cambia el bloqueo"
         return 1
     fi
     xf_set xfce4-session /general/LockCommand string "$HOME/.local/bin/i3lock-everblush"
+}
+
+I3LOCK_URL=https://github.com/Raymo111/i3lock-color.git
+I3LOCK_COMMIT=7b2badbb407ef5fce1eb338a98974ad5f70e226e     # 2.13.c.5
+build_i3lock_color() {
+    local src="$CACHE_DIR/i3lock-color-build"
+    apt_ensure autoconf automake gcc make pkg-config libpam0g-dev libcairo2-dev libfontconfig1-dev \
+        libxcb-composite0-dev libev-dev libx11-xcb-dev libxcb-xkb-dev libxcb-xinerama0-dev libxcb-randr0-dev \
+        libxcb-image0-dev libxcb-util0-dev libxcb-xrm-dev libxkbcommon-dev libxkbcommon-x11-dev \
+        libjpeg-dev libgif-dev
+    git_fetch "$I3LOCK_URL" "$I3LOCK_COMMIT" i3lock-color
+    if is_dry; then sim "compilar i3lock-color e instalarlo en $1"; return 0; fi
+    # Sin la carpeta .git toma la versión de su archivo I3LOCK_VERSION
+    rm -rf -- "$src"; mkdir -p -- "$src/build"
+    git -C "$FETCHED_DIR" archive HEAD | tar -xf - -C "$src"
+    run "Preparar i3lock-color" env -C "$src" autoreconf -fi
+    run "Configurar i3lock-color" env -C "$src/build" ../configure --prefix=/usr --sysconfdir=/etc
+    run "Compilar i3lock-color" make -C "$src/build"
+    install_file "$src/build/i3lock" "$1" 755
+    rm -rf -- "$src"
 }
 
 register eww default "Barra lateral EWW (se compila; tarda varios minutos)"
@@ -162,7 +192,7 @@ mod_panel_install() {
     xf_set $c /plugins/plugin-44109/enable-keyboard-shortcuts bool true
     xf_set_array $c /plugins/plugin-44101/items string kc441-logout.desktop
 
-    # genmon 4.3 y Whisker Menu actuales guardan sus ajustes en xfconf, no en .rc
+    # genmon y Whisker Menu actuales guardan sus ajustes en xfconf, no en .rc
     genmon_plugin 44115 cpu.sh 2000
     genmon_plugin 44116 datetime.sh 1000
     genmon_plugin 44117 mem.sh 2000
@@ -189,7 +219,7 @@ mod_panel_install() {
     xf_set $c $wm/show-command-menueditor bool false
     if [[ -f /usr/share/applications/librewolf.desktop ]]; then web=librewolf.desktop; fi
     xf_set_array $c $wm/favorites string thunar.desktop "$web" kitty.desktop \
-        qterminal.desktop xfce4-taskmanager.desktop
+        "$(main_terminal_desktop)" xfce4-taskmanager.desktop
 
     xf_set $c "$P/position" string "p=0;x=$x;y=$y"
     xf_set $c "$P/position-locked" bool true
@@ -243,12 +273,20 @@ panel_plugin() {
     ids+=("$1")
 }
 genmon_plugin() {
-    local b="/plugins/plugin-$1"
+    local b="/plugins/plugin-$1" ver tmp
     xf_set xfce4-panel "$b/command" string "$KC_DATA/genmon/$2"
     xf_set xfce4-panel "$b/use-label" bool false
     xf_set xfce4-panel "$b/update-period" int "$3"
     xf_set xfce4-panel "$b/enable-single-row" bool true
     xf_set xfce4-panel "$b/font" string "Roboto 10"
+    # Las versiones anteriores a la 4.2 (Debian 13) solo leen un archivo .rc
+    ver=$(pkg_version xfce4-genmon-plugin)
+    if [[ -n "$ver" ]] && dpkg --compare-versions "$ver" lt 4.2; then
+        tmp=$(mktemp)
+        printf 'Command=%s\nUseLabel=0\nText=\nUpdatePeriod=%s\nFont=Roboto 10\n' "$KC_DATA/genmon/$2" "$3" > "$tmp"
+        install_file "$tmp" "$HOME/.config/xfce4/panel/genmon-$1.rc"
+        rm -f "$tmp"
+    fi
 }
 
 mod_panel_verify() {

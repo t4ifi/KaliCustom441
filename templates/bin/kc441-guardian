@@ -1,7 +1,7 @@
 #!/bin/sh
 # Cuida que el escritorio siempre arranque. No necesita el repositorio ni root.
 #   inicio  (al entrar) comprueba el escritorio y repara lo que falte
-#   seguro  modo seguro: aspecto y panel de Kali, sin Picom ni estilos propios
+#   seguro  modo seguro: aspecto y panel del sistema, sin Picom ni estilos propios
 #   normal  vuelve del modo seguro
 #   estado  muestra cómo está todo
 # También funciona desde una consola de texto (Ctrl+Alt+F3).

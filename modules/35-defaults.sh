@@ -35,7 +35,7 @@ mod_browser_install() {
     mapfile -t pkgs < <(dpkg-query -W -f='${db:Status-Abbrev}\t${Package}\n' 'firefox*' 2>/dev/null |
         awk -F'\t' '$1 ~ /^ii/ && $2 ~ /^firefox(-esr)?(-l10n-.+)?$/ {print $2}')
     (( ${#pkgs[@]} )) || { log "Firefox no está instalado"; return 0; }
-    if no_firefox_placeholder && apt_remove 'firefox(-esr)?(-l10n-.+)?' "${pkgs[@]}"; then
+    if { ! is_kali || no_firefox_placeholder; } && apt_remove 'firefox(-esr)?(-l10n-.+)?' "${pkgs[@]}"; then
         info "Tu perfil de Firefox (marcadores, contraseñas) sigue en ~/.mozilla"
     else
         warn "LibreWolf ya es el navegador predeterminado, pero Firefox sigue instalado"
@@ -56,17 +56,18 @@ no_firefox_placeholder() {
     record_pkg "$name"
 }
 
-register terminals default "Kitty como terminal predeterminada (deja solo kitty y QTerminal)"
+register terminals default "Kitty como terminal predeterminada (deja solo kitty y la principal del sistema)"
 mod_terminals_install() {
-    local p pkgs=() left=()
-    apt_ensure kitty qterminal
+    local p main pkgs=() left=()
+    main=$(main_terminal)      # QTerminal en Kali, xfce4-terminal en Debian
+    apt_ensure kitty "$main"
     ensure_block "$HOME/.config/xfce4/helpers.rc" terminal fin "#" "" "TerminalEmulator=kitty"
     set_alternative x-terminal-emulator /usr/bin/kitty
-    menu_favorite xfce4-terminal-emulator.desktop qterminal.desktop
+    if is_kali; then menu_favorite xfce4-terminal-emulator.desktop qterminal.desktop; fi
 
     # Zellij se anuncia como terminal, pero es un multiplexor: se respeta
     mapfile -t pkgs < <(dpkg-query -W -f='${db:Status-Abbrev}\t${Package}\t${Provides}\n' 2>/dev/null |
-        awk -F'\t' '$1 ~ /^ii/ && $2 !~ /^(kitty|qterminal|zellij)$/ &&
+        awk -F'\t' -v main="$main" '$1 ~ /^ii/ && $2 != main && $2 !~ /^(kitty|zellij)$/ &&
             ($3 ~ /(^|[ ,])x-terminal-emulator($|[ ,(])/ || $2 ~ /^(guake|tilda)$/) {print $2}')
     for p in "${pkgs[@]}"; do
         # De una en una: si otro programa necesita alguna, las demás se quitan igual

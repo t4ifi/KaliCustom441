@@ -12,6 +12,7 @@ for f in templates/bin/* scripts/screenshot Components/i3lock-color-everblush/i3
 if command -v zsh >/dev/null; then zsh -n templates/zsh/kalicustom441.zsh || bad "plantilla zsh"; fi
 if command -v python3 >/dev/null; then
     python3 -c 'import ast,sys; ast.parse(open(sys.argv[1], encoding="utf-8").read())' scripts/whichSystem.py || bad whichSystem.py
+    python3 -c 'import json,sys; json.load(open(sys.argv[1], encoding="utf-8"))' Config/fastfetch/config.jsonc || bad fastfetch
     python3 tests/test_atajos.py || bad "pruebas del editor de atajos"
 fi
 if command -v shellcheck >/dev/null; then

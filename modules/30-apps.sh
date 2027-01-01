@@ -67,8 +67,14 @@ mod_rofi_install() {
     install_file "$ROOT_DIR/Config/rofi/nord.rasi" "$HOME/.config/rofi/themes/nord.rasi"
 }
 
-register neofetch default "Neofetch con el logo del proyecto"
+register neofetch default "Resumen del sistema con el logo del proyecto (neofetch o fastfetch)"
 mod_neofetch_install() {
+    # Debian 13 ya no incluye neofetch; fastfetch muestra lo mismo
+    if ! pkg_installed neofetch && ! pkg_available neofetch; then
+        apt_ensure --optional fastfetch
+        install_file "$ROOT_DIR/Config/fastfetch/config.jsonc" "$HOME/.config/fastfetch/config.jsonc"
+        return 0
+    fi
     apt_ensure --optional neofetch
     install_file "$ROOT_DIR/Components/neofetch/idk.txt" "$HOME/.config/neofetch/idk.txt"
     render_file "$ROOT_DIR/Components/neofetch/config.conf" "$HOME/.config/neofetch/config.conf"

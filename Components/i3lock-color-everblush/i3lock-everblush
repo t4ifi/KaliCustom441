@@ -22,8 +22,12 @@ green='#8ccf7e'
 font='Roboto'
 
 
+# En Debian se compila para el usuario; en Kali es el paquete del sistema
+LOCKER="$HOME/.local/bin/i3lock-color"
+[ -x "$LOCKER" ] || LOCKER=i3lock
+
 # Main command
-i3lock \
+"$LOCKER" \
   --insidever-color=$base02$alpha \
   --insidewrong-color=$base02$alpha \
   --inside-color=$base03$alpha \
@@ -63,4 +67,6 @@ i3lock \
   --pass-volume-keys && exit 0
 
 # Si i3lock falla, el equipo no debe quedarse sin bloquear
-xfce4-screensaver-command --lock || loginctl lock-session
+xfce4-screensaver-command --lock 2>/dev/null && exit 0
+i3lock -c 181f21 && exit 0
+loginctl lock-session

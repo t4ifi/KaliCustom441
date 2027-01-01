@@ -2,7 +2,7 @@
 
 ## Qué puede fallar y qué lo protege
 
-El proyecto no toca el kernel, los controladores ni el arranque. El gestor de ventanas, el panel y el inicio de sesión son los paquetes de Kali; aquí solo se configuran.
+El proyecto no toca el kernel, los controladores ni el arranque. El gestor de ventanas, el panel y el inicio de sesión son los paquetes de Kali o Debian; aquí solo se configuran.
 
 | Si falla | Qué ocurre |
 |---|---|
@@ -18,10 +18,10 @@ El guardián actúa cuando la sesión ya se ha abierto. **No protege** de un ker
 
 ## Lo que depende de ti
 
-Kali se actualiza de forma continua, y ese es el mayor riesgo con o sin este proyecto.
+Kali se actualiza de forma continua, y ese es el mayor riesgo con o sin este proyecto. Debian estable cambia mucho menos: es la mejor opción para una máquina de uso diario.
 
 1. **Instantáneas del sistema.** Instala Timeshift (`sudo apt install timeshift`), programa una diaria y crea otra antes de cada actualización grande. Recuperan el sistema; no sustituyen una copia de tus archivos.
-2. **Actualiza completo:** `sudo apt update && sudo apt full-upgrade`. Lee la lista y **no aceptes si va a quitar** `kali-desktop-xfce`, `xfce4` o `lightdm`.
+2. **Actualiza completo:** `sudo apt update && sudo apt full-upgrade`. Lee la lista y **no aceptes si va a quitar** `kali-desktop-xfce` (en Kali), `xfce4` o `lightdm`.
 3. **No apagues durante una actualización.** Si pasó: `sudo dpkg --configure -a && sudo apt -f install`.
 4. **Conserva el kernel anterior.** Si el nuevo no arranca, elige el otro en «Opciones avanzadas» de GRUB.
 5. **Guarda copias de tus documentos** en otro disco.
@@ -31,4 +31,4 @@ Kali se actualiza de forma continua, y ese es el mayor riesgo con o sin este pro
 1. `Ctrl+Alt+F3`, inicia sesión y ejecuta `~/.local/bin/kc441-guardian seguro`.
 2. Vuelve con `Ctrl+Alt+F7` e inténtalo de nuevo.
 3. Si sigue igual: `./install.sh --restore original` desde la carpeta del proyecto.
-4. Si no hay consola, arranca con el kernel anterior o recupera una instantánea de Timeshift desde un USB de Kali.
+4. Si no hay consola, arranca con el kernel anterior o recupera una instantánea de Timeshift desde un USB de instalación.
