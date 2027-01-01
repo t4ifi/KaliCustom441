@@ -91,7 +91,7 @@ preflight() {
         has "$name" || { error "Falta el comando $name"; errors=$((errors + 1)); }
     done
 
-    for name in Components Config rofi scripts templates; do
+    for name in Components Config scripts templates; do
         [[ -d "$ROOT_DIR/$name" ]] || { error "Falta la carpeta $name del repositorio"; errors=$((errors + 1)); }
     done
     if grep -q $'\r' "$ROOT_DIR/templates/bin/kc441-picom" 2>/dev/null; then

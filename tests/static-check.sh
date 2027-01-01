@@ -26,6 +26,10 @@ echo "3. Rutas del repositorio citadas en los módulos"
 while IFS= read -r p; do [[ -e "$p" ]] || bad "no existe $p"; done < <(
     grep -ohE '\$ROOT_DIR/[A-Za-z0-9_./-]+' modules/*.sh | sed 's|^\$ROOT_DIR/||' |
         grep -vE '^Config/bin/$' | sort -u)
+# Carpetas que exige la comprobación previa (preflight)
+dirs=$(sed -nE 's/^ *for name in (Components .*); do$/\1/p' lib/system.sh)
+[[ -n "$dirs" ]] || bad "no se encontró la lista de carpetas en lib/system.sh"
+for p in $dirs; do [[ -d "$p" ]] || bad "preflight exige una carpeta que no existe: $p"; done
 
 echo "4. Prácticas prohibidas"
 code=(install.sh lib/*.sh modules/*.sh templates/bin/*)
