@@ -98,18 +98,23 @@ mod_panel_install() {
     apt_ensure xfce4-docklike-plugin xfce4-whiskermenu-plugin xfce4-genmon-plugin
     apt_ensure --optional xfce4-pulseaudio-plugin xfce4-power-manager-plugins x11-xserver-utils
 
+    install_tree "$ROOT_DIR/Components/home-config/.assets" "$KC_DATA/assets"
+    install_tree "$ROOT_DIR/Components/xfce4-panel/genmon" "$KC_DATA/genmon"
+    if ! is_dry; then find "$KC_DATA/genmon" -type f -exec chmod 755 {} +; fi
+    # Los medidores dibujan sus iconos con esta fuente
+    if [[ "$(fc-list : family 2>/dev/null)" != *feather* ]]; then
+        install_file "$ROOT_DIR/Components/fonts/feather.ttf" "$HOME/.local/share/fonts/KaliCustom441-panel/feather.ttf"
+        run "Actualizar la caché de fuentes" fc-cache -f "$HOME/.local/share/fonts"
+    fi
+
     if is_installed panel && [[ "${FORCE:-0}" != 1 ]] && grep -qx "$PANEL_ID" <<< "$(xf_get $c /panels)"; then
         info "El panel ya está instalado; conservo tus ajustes (--force lo reaplica)"; return 0
     fi
 
-    install_tree "$ROOT_DIR/Components/home-config/.assets" "$KC_DATA/assets"
-    install_tree "$ROOT_DIR/Components/xfce4-config/genmon-scripts" "$KC_DATA/genmon"
-    if ! is_dry; then find "$KC_DATA/genmon" -type f -exec chmod 755 {} +; fi
-
     if ! is_dry; then panel_stop; fi      # desde aquí, cualquier fallo lo vuelve a abrir
 
-    install_file "$ROOT_DIR/Components/xfce4-config/xfce4/panel/docklike-3.rc" "$d/docklike-44103.rc"
-    render_file "$ROOT_DIR/Components/xfce4-config/xfce4/panel/launcher-1/16518400331.desktop" \
+    install_file "$ROOT_DIR/Components/xfce4-panel/docklike.rc" "$d/docklike-44103.rc"
+    render_file "$ROOT_DIR/Components/xfce4-panel/logout.desktop" \
         "$d/launcher-44101/kc441-logout.desktop"
 
     # Posición según el monitor principal real (el original era fijo para 1080p)

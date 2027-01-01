@@ -1,10 +1,7 @@
 # El proyecto se ejecuta en Linux: con CRLF los scripts no arrancan.
 * text=auto eol=lf
 *.png binary
-*.PNG binary
 *.jpg binary
 *.jpeg binary
 *.ttf binary
-*.deb binary
-*.so binary
 *.cache binary

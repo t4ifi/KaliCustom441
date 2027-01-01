@@ -63,7 +63,7 @@ mod_root_zsh_install() {
         install_sys_tree "$CACHE_DIR/p10k-export" /root/.powerlevel10k
         rm -rf "$CACHE_DIR/p10k-export"
     fi
-    install_sys_file "$ROOT_DIR/.p10k.zsh-root" /root/.p10k.zsh 644
+    install_sys_file "$ROOT_DIR/Config/zsh/p10k-root.zsh" /root/.p10k.zsh 644
     tmp=$(mktemp -d)
     mkdir "$tmp/conf"
     cp "$ROOT_DIR/templates/zsh/kalicustom441.zsh" "$tmp/conf/zshrc.zsh"

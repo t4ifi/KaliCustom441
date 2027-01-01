@@ -1,4 +1,4 @@
-# Kali Linux Custom Setup 🐉
+# KaliCustom441
 
 [![Kali Linux](https://img.shields.io/badge/Kali-Linux-557C94?style=for-the-badge&logo=kalilinux&logoColor=white)](https://www.kali.org/)
 [![Shell Script](https://img.shields.io/badge/Shell_Script-121011?style=for-the-badge&logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
@@ -6,14 +6,14 @@
 
 Personalización de Kali Linux con XFCE4: tema Everblush, panel lateral, Kitty, ZSH con Powerlevel10k, Rofi, Picom, barra EWW y bloqueo i3lock-color.
 
-> **Estado:** la versión 3 del instalador solo ha pasado validación estática. Pruébala antes en una máquina virtual siguiendo [docs/PRUEBAS.md](docs/PRUEBAS.md).
+![Escritorio](docs/preview/desktop.png)
 
 ## Instalación
 
 Desde una terminal dentro de tu sesión XFCE, con tu usuario normal (sin `sudo`):
 
 ```bash
-git clone https://github.com/t4ifi/KaliCustom441.git
+git clone --depth 1 https://github.com/t4ifi/KaliCustom441.git
 cd KaliCustom441
 ./install.sh --check      # comprueba el sistema
 ./install.sh --dry-run    # muestra lo que haría, sin cambiar nada
@@ -70,47 +70,45 @@ Backups y logs están en `~/.local/state/kalicustom441/`. Restaurar funciona tam
 
 **Si usaste el instalador antiguo** y quieres recuperar tu XFCE de entonces, cierra la sesión gráfica, entra en una consola y ejecuta `./install.sh --recover-legacy`.
 
+## Ajustes después de instalar
+
+- **Fondo:** están en `~/.local/share/wallpapers`; elígelo en los ajustes del escritorio.
+- **Tiempo de la barra lateral:** pon tu clave de OpenWeatherMap y tu ciudad en `~/.config/kalicustom441/weather.conf`.
+- **Aplicaciones Qt:** abre `qt5ct` o `qt6ct` y elige el estilo `kvantum`.
+
 ## Cómo está organizado
 
-- `install.sh`: opciones y orden de ejecución.
-- `lib/`: logs, detección del sistema, backups, xfconf y paquetes.
-- `modules/`: una función de instalación por componente.
-- `templates/`: archivos generados y scripts nuevos.
-- `Components/`, `Config/`, `fonts/`, `rofi/`, `scripts/`: recursos originales.
-- `tests/`: validación estática y prueba del núcleo en un HOME temporal.
+| Carpeta | Contenido |
+|---|---|
+| `install.sh` | Opciones y orden de ejecución |
+| `lib/` | Logs, detección del sistema, backups, xfconf y paquetes |
+| `modules/` | Una función de instalación por componente |
+| `Components/` | Temas, iconos, fuentes, fondos, panel, EWW, Picom y bloqueo |
+| `Config/` | Kitty, Rofi, Powerlevel10k y utilidades de objetivo |
+| `scripts/` | `screenshot` y `whichSystem.py` |
+| `templates/` | Archivos que el instalador adapta a tu usuario |
+| `tests/` | Validación estática y prueba del núcleo en un HOME temporal |
+| `docs/` | [Solución de problemas](docs/SOLUCION-DE-PROBLEMAS.md), [pruebas](docs/PRUEBAS.md) y [diagnóstico de la versión 2](docs/DIAGNOSTICO.md) |
 
-Más información: [diagnóstico](docs/DIAGNOSTICO.md), [pruebas](docs/PRUEBAS.md) y [solución de problemas](TROUBLESHOOTING.md).
+## Capturas
 
-## Vista previa
+| Inicio de sesión | Bloqueo |
+|---|---|
+| ![Inicio de sesión](docs/preview/login.png) | ![Bloqueo](docs/preview/lockscreen.png) |
 
-### Escritorio Principal
-![Desktop](https://github.com/t4ifi/KaliCustom441/blob/main/Preview/DESK.PNG)
+| Cierre de sesión | Barra lateral |
+|---|---|
+| ![Cierre de sesión](docs/preview/logout.png) | ![Barra lateral](docs/preview/sidebar.png) |
 
-### Pantalla de Bloqueo
-![Lockscreen](https://github.com/t4ifi/KaliCustom441/blob/main/Preview/lockscreen.PNG)
+| Fondos | Cursor |
+|---|---|
+| ![Fondos](docs/preview/wallpapers.png) | ![Cursor](docs/preview/cursor.png) |
 
-### Logout
-![Logout](https://github.com/t4ifi/KaliCustom441/blob/main/Preview/logout.PNG)
+| Ventanas en el panel | Prompt |
+|---|---|
+| ![Docklike](docs/preview/docklike.png) | ![Prompt](docs/preview/shell.png) |
 
-### Login Personalizado
-![Custom Login](https://github.com/t4ifi/KaliCustom441/blob/main/Preview/custom%20login.PNG)
-
-### Sidebar
-![Sidebar](https://github.com/t4ifi/KaliCustom441/blob/main/Preview/Sidebar.PNG)
-
-### Wallpapers
-![Wallpapers](https://github.com/t4ifi/KaliCustom441/blob/main/Preview/wallpapers.PNG)
-
-### Cursor Personalizado
-![Mouse](https://github.com/t4ifi/KaliCustom441/blob/main/Preview/mouse.PNG)
-
-### Vista General
-![Preview](https://github.com/t4ifi/KaliCustom441/blob/main/Preview/preview.PNG)
-
-### Terminal Shell
-![Shell](https://github.com/t4ifi/KaliCustom441/blob/main/Preview/shell.PNG)
-
-## 🤝 Créditos
+## Créditos
 
 Este proyecto es una recopilación y mejora de configuraciones de múltiples fuentes:
 

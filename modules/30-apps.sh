@@ -27,7 +27,7 @@ mod_zsh_install() {
             rm -rf "$CACHE_DIR/p10k-export"
         fi
     fi
-    install_file "$ROOT_DIR/.p10k.zsh" "$HOME/.p10k.zsh"
+    install_file "$ROOT_DIR/Config/zsh/p10k.zsh" "$HOME/.p10k.zsh"
     install_file "$ROOT_DIR/templates/zsh/kalicustom441.zsh" "$KC_CONFIG/zshrc.zsh"
 
     # El instalador antiguo reemplazaba .zshrc entero: con nuestros bloques encima
@@ -64,7 +64,7 @@ mod_kitty_install() {
 register rofi default "Lanzador Rofi con tema Nord"
 mod_rofi_install() {
     apt_ensure rofi
-    install_file "$ROOT_DIR/rofi/nord.rasi" "$HOME/.config/rofi/themes/nord.rasi"
+    install_file "$ROOT_DIR/Config/rofi/nord.rasi" "$HOME/.config/rofi/themes/nord.rasi"
 }
 
 register xfce4-terminal default "Colores Everblush para xfce4-terminal"

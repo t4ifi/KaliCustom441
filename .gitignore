@@ -1,24 +1,14 @@
-# Logs
+# Registros y copias temporales
 *.log
-install.log
-install_errors.log
-
-# Carpetas temporales
-dock/
-github/
-
-# Archivos de backup
-*-00
-*.backup
+*.tmp
 *.bak
+*~
 
-# Archivos del sistema
+# Archivos del sistema y del editor
 .DS_Store
 Thumbs.db
+.vscode/
+.idea/
 
-# Archivos temporales
-*.tmp
-*.temp
-
-# Configuraciones locales
-.env.local
+# Cachés de Python
+__pycache__/

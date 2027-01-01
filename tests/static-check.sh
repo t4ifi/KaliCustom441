@@ -5,8 +5,8 @@ fail=0
 bad() { echo "  FALLO: $*"; fail=1; }
 
 echo "1. Sintaxis"
-bash_files=(install.sh pre-check.sh docklike.sh lib/*.sh modules/*.sh tests/*.sh Config/bin/*.sh
-    Components/xfce4-config/genmon-scripts/*.sh Components/eww/scripts/*)
+bash_files=(install.sh lib/*.sh modules/*.sh tests/*.sh Config/bin/*.sh
+    Components/xfce4-panel/genmon/*.sh Components/eww/scripts/*)
 for f in "${bash_files[@]}"; do bash -n "$f" || bad "$f"; done
 for f in templates/bin/* scripts/screenshot Components/i3lock-color-everblush/i3lock-everblush; do sh -n "$f" || bad "$f"; done
 if command -v zsh >/dev/null; then zsh -n templates/zsh/kalicustom441.zsh || bad "plantilla zsh"; fi
@@ -25,15 +25,15 @@ done
 echo "3. Rutas del repositorio citadas en los módulos"
 while IFS= read -r p; do [[ -e "$p" ]] || bad "no existe $p"; done < <(
     grep -ohE '\$ROOT_DIR/[A-Za-z0-9_./-]+' modules/*.sh | sed 's|^\$ROOT_DIR/||' |
-        grep -vE '^Config/bin/$|^Radioactive-nord' | sort -u)
+        grep -vE '^Config/bin/$' | sort -u)
 
 echo "4. Prácticas prohibidas"
 code=(install.sh lib/*.sh modules/*.sh templates/bin/*)
 if grep -nE 'kill +-9|kill +-KILL|pkill +-9|killall' "${code[@]}"; then bad "se matan procesos a la fuerza"; fi
 if grep -nE 'curl[^|]*\| *(ba)?sh' "${code[@]}"; then bad "se ejecuta código descargado"; fi
 if grep -nE 'sudo +(cp|mv|tee|make|cargo)' "${code[@]}"; then bad "sudo directo: usa as_root"; fi
-if grep -rn '/home/kali' "${code[@]}" templates Components/eww Components/xfce4-config/genmon-scripts \
-    Components/neofetch/config.conf Components/xfce4-config/xfce4/panel/launcher-1; then bad "rutas de otro usuario"; fi
+if grep -rn '/home/kali' "${code[@]}" templates Components/eww \
+    Components/neofetch/config.conf Components/xfce4-panel; then bad "rutas de otro usuario"; fi
 
 echo "5. Componentes"
 names=$(grep -ohE '^register [a-z0-9-]+' modules/*.sh | cut -d' ' -f2)

@@ -45,14 +45,12 @@
 	background-color: rgba(255,255,255,0.1);
 }
 
+/* Sin relleno lateral: «13:06» ocupa casi todo el ancho del panel */
 .genmon_plugin {
-	padding: 5px;
-}
-.genmon_plugin image {
-	margin-left: 5px;
+	padding: 5px 0;
 }
 .genmon_plugin label {
-	padding: 5px;
+	padding: 2px 0;
 }
 
 /* Docklike plugin */

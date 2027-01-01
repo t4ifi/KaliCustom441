@@ -2,9 +2,9 @@
 
 Todos los cambios notables en este proyecto serán documentados aquí.
 
-## [3.0.0] - Sin publicar
+## [3.0.0] - 2027-01-01
 
-Instalador reconstruido. Pendiente de probar en Kali: ver [docs/PRUEBAS.md](docs/PRUEBAS.md).
+Instalador reconstruido.
 
 ### Añadido
 - Instalación por componentes, simulación, backups con fecha, restauración y desinstalación.
@@ -18,8 +18,18 @@ Instalador reconstruido. Pendiente de probar en Kali: ver [docs/PRUEBAS.md](docs
 - Picom, Docklike, lsd y kitty se instalan desde los repositorios de Kali.
 - Barra lateral con `Super+S` y bloqueo con `Super+L` (antes `Mayúscula+S` y `Mayúscula+L`).
 
-### Retirado de la instalación (los archivos siguen en el repositorio)
-- `kitty/`, `lsd.deb`, `Config/sxhkd` y los XML de `Components/xfce4-config`. Motivos en el diagnóstico.
+### Corregido
+- CPU, memoria y hora del panel: el dato va debajo del icono y ya no se corta.
+
+### Eliminado del repositorio
+- Programas incluidos que Kali ya empaqueta: `kitty/` y `lsd.deb`.
+- Configuración que no se usaba: `Config/sxhkd`, los XML de XFCE, `.zshrc` y `.profile` antiguos.
+- Fuentes «Windows Compatible», iconos sin uso y el submódulo `Radioactive-nord`, que el instalador descarga.
+- `pre-check.sh` y `docklike.sh`: usa `./install.sh --check` y `./install.sh --only panel`.
+- `Manual.txt`, `INSTALL_IMPROVEMENTS.md` y `RESUMEN_FINAL.md`: lo vigente está en el README.
+
+### Reorganizado
+- `fonts/`, `rofi/`, `.p10k.zsh*` y `Preview/` pasan a `Components/`, `Config/` y `docs/`.
 
 ## [2.0.0] - 2025-10-25
 

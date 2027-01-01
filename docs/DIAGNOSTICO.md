@@ -1,6 +1,6 @@
 # Diagnóstico del instalador 2.0
 
-Auditoría de `install.sh`, `docklike.sh`, `pre-check.sh` y todas las configuraciones.
+Auditoría de la versión 2: `install.sh`, `docklike.sh`, `pre-check.sh` y todas las configuraciones. Algunos archivos citados ya no existen.
 
 Los problemas se han identificado leyendo el código y consultando las fuentes actuales de Kali, XFCE y EWW. No se ha reproducido la instalación antigua en una máquina.
 
@@ -68,4 +68,4 @@ Los problemas se han identificado leyendo el código y consultando las fuentes a
 
 Se conservan todos los recursos visuales. No se aplican ajustes de **comportamiento** que no aportan aspecto y que sorprenden: foco al pasar el ratón, doble clic sin efecto en el título, cambio de escritorio al arrastrar ventanas, iconos del escritorio ocultos y xfce4-terminal como terminal predeterminada.
 
-`kitty/`, `lsd.deb`, `Config/sxhkd` y los XML originales siguen en el repositorio como referencia, pero no se instalan.
+`kitty/`, `lsd.deb`, `Config/sxhkd` y los XML originales se retiraron del repositorio porque nada los usaba. Siguen en el historial de git.

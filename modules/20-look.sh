@@ -5,7 +5,7 @@ register fonts default "Fuentes Hack, JetBrainsMono, Roboto, Rubik, Cousine, Ios
 mod_fonts_install() {
     local dir="$HOME/.local/share/fonts"
     install_tree "$ROOT_DIR/Components/fonts" "$dir/KaliCustom441"
-    install_tree "$ROOT_DIR/fonts/HNF" "$dir/KaliCustom441-Hack"
+    install_tree "$ROOT_DIR/Components/fonts-hack" "$dir/KaliCustom441-Hack"
     apt_ensure fontconfig
     run "Actualizar la caché de fuentes" fc-cache -f "$dir"
     need_xfconf
@@ -41,16 +41,9 @@ mod_icons_install() {
 
 register cursors default "Cursores Radioactive-nord"
 CURSORS_URL=https://github.com/alvatip/Radioactive-nord.git
-CURSORS_COMMIT=4208b73436465e02ec600785a707698e43cc1570   # el mismo que fija el repositorio
-cursors_source() {
-    if [[ -f "$ROOT_DIR/Radioactive-nord/Radioactive-nord/index.theme" ]]; then
-        FETCHED_DIR="$ROOT_DIR/Radioactive-nord"
-    else
-        git_fetch "$CURSORS_URL" "$CURSORS_COMMIT" Radioactive-nord
-    fi
-}
+CURSORS_COMMIT=4208b73436465e02ec600785a707698e43cc1570
 mod_cursors_install() {
-    cursors_source
+    git_fetch "$CURSORS_URL" "$CURSORS_COMMIT" Radioactive-nord
     if is_dry && [[ ! -d "$FETCHED_DIR" ]]; then
         sim "copiar los cursores a ~/.icons y activarlos"; return 0
     fi

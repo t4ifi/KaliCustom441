@@ -1,6 +1,6 @@
 # Cómo probar el instalador
 
-Hasta ahora solo se ha hecho validación estática desde Windows: sintaxis, rutas, componentes y revisión del código. **Nada se ha ejecutado en Kali.** En concreto, falta comprobar la compilación de EWW con el Rust actual de Kali, el aspecto final y el funcionamiento real de backups y restauración.
+La instalación completa terminó sin errores en una máquina virtual con Kali XFCE4 (enero de 2027). Esta lista sirve para repetir la prueba tras un cambio y para revisar lo que no cubre esa instalación: desinstalar, restaurar e interrumpir.
 
 ## Preparación
 
