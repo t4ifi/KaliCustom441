@@ -2,6 +2,12 @@
 
 Todos los cambios notables en este proyecto serán documentados aquí.
 
+## [3.4.0] - 2027-01-01
+
+### Cambiado
+- El proyecto pasa a llamarse **NexoraSys** (antes KaliCustom441). Los comandos y carpetas internos no cambian, así que las instalaciones existentes siguen funcionando.
+- README reorganizado.
+
 ## [3.3.1] - 2027-01-01
 
 ### Corregido

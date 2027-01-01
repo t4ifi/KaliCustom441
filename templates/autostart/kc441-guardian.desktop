@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Guardián (KaliCustom441)
+Name=Guardián (NexoraSys)
 Comment=Comprueba el escritorio al entrar y lo repara si falta algo
 Exec=@HOME@/.local/bin/kc441-guardian inicio
 OnlyShowIn=XFCE;

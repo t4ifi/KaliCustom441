@@ -1,4 +1,4 @@
-# KaliCustom441: se carga al final de ~/.zshrc, sin reemplazarlo.
+# NexoraSys: se carga al final de ~/.zshrc, sin reemplazarlo.
 # Cada parte comprueba que su programa exista: nada falla si falta algo.
 
 typeset -U path PATH

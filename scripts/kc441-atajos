@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Editor de atajos de teclado de KaliCustom441 (XFCE, GTK 3).
+"""Editor de atajos de teclado de NexoraSys (XFCE, GTK 3).
 
 Lee y escribe los atajos reales de XFCE mediante xfconf: los cambios se aplican
 al momento y también se ven en Ajustes > Teclado.

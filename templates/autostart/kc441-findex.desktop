@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Findex (KaliCustom441)
+Name=Findex (NexoraSys)
 Exec=env PATH=@HOME@/.local/bin:/usr/local/bin:/usr/bin:/bin @HOME@/.local/bin/findex-daemon
 OnlyShowIn=XFCE;
 Terminal=false

@@ -24,7 +24,7 @@ if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; th
 fi
 
 log() { printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$LOG"; }
-say() { log "$*"; echo "$*"; [ -n "${DISPLAY:-}" ] && notify-send -i security-high "KaliCustom441" "$*" 2>/dev/null; return 0; }
+say() { log "$*"; echo "$*"; [ -n "${DISPLAY:-}" ] && notify-send -i security-high "NexoraSys" "$*" 2>/dev/null; return 0; }
 alive() { pgrep -u "$(id -u)" -x "$1" >/dev/null 2>&1; }
 pause() { sleep "$(($1 * WAIT))"; }
 get() { LC_ALL=C xfconf-query -c "$1" -p "$2" 2>/dev/null; }

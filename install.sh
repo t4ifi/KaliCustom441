@@ -1,6 +1,6 @@
 #!/bin/bash
 # ==============================================================================
-# KaliCustom441 - Instalador modular para Kali Linux y Debian con XFCE4
+# NexoraSys - Instalador modular para Kali Linux y Debian con XFCE4
 # ==============================================================================
 # Ayuda: ./install.sh --help      Prueba sin cambios: ./install.sh --dry-run
 # ==============================================================================
@@ -28,7 +28,7 @@ unset _f
 
 usage() {
     cat <<EOF
-KaliCustom441 - personalización de XFCE4 para Kali y Debian
+NexoraSys - personalización de XFCE4 para Kali y Debian
 
 Uso: ./install.sh [acción] [opciones]
 
@@ -274,7 +274,7 @@ main() {
         state_lock
         LOG_FILE="$STATE_DIR/logs/$(date +%Y%m%d-%H%M%S)-$ACTION.log"
     fi
-    log "KaliCustom441 $ACTION | args: $* | commit: $(git -C "$ROOT_DIR" rev-parse --short HEAD 2>/dev/null)"
+    log "NexoraSys $ACTION | args: $* | commit: $(git -C "$ROOT_DIR" rev-parse --short HEAD 2>/dev/null)"
     log "$(os_field PRETTY_NAME) | panel $(pkg_version xfce4-panel) | xfwm4 $(pkg_version xfwm4) | kernel $(uname -r)"
 
     case "$ACTION" in

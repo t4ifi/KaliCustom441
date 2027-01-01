@@ -1,7 +1,7 @@
 Package: kalicustom441-no-firefox
 Version: 1.0
 Architecture: all
-Maintainer: KaliCustom441 <kalicustom441@localhost>
+Maintainer: NexoraSys <kalicustom441@localhost>
 Section: metapackages
 Priority: optional
 Provides: firefox-esr, firefox

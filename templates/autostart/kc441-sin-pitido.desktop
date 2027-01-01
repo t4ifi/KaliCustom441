@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Sin pitido (KaliCustom441)
+Name=Sin pitido (NexoraSys)
 Comment=Apaga el pitido del altavoz interno, que suena al cerrar sesión
 Exec=xset b off
 OnlyShowIn=XFCE;

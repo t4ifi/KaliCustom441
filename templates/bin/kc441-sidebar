@@ -2,7 +2,7 @@
 # Abre o cierra la barra lateral de EWW
 PATH="$HOME/.local/bin:$PATH"; export PATH
 command -v eww >/dev/null 2>&1 || {
-    notify-send "KaliCustom441" "EWW no está instalado" 2>/dev/null
+    notify-send "NexoraSys" "EWW no está instalado" 2>/dev/null
     exit 1
 }
 dir="${XDG_CONFIG_HOME:-$HOME/.config}/eww"

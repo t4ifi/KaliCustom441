@@ -1,26 +1,59 @@
-# KaliCustom441
+# NexoraSys
+
+**Un escritorio XFCE minimalista, oscuro y reversible para Kali Linux y Debian 13.**
 
 [![Kali Linux](https://img.shields.io/badge/Kali-Linux-557C94?style=for-the-badge&logo=kalilinux&logoColor=white)](https://www.kali.org/)
-[![Shell Script](https://img.shields.io/badge/Shell_Script-121011?style=for-the-badge&logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
-
-Personalización de XFCE4 para **Kali Linux** y **Debian 13**, con un solo instalador: tema Everblush, panel lateral, Kitty, ZSH con Powerlevel10k, Rofi, Picom, barra EWW y bloqueo i3lock-color.
+[![Debian 13](https://img.shields.io/badge/Debian-13-A81D33?style=for-the-badge&logo=debian&logoColor=white)](https://www.debian.org/)
+[![XFCE](https://img.shields.io/badge/XFCE-4.20-2284F2?style=for-the-badge&logo=xfce&logoColor=white)](https://www.xfce.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 
 ![Escritorio](docs/preview/desktop.png)
 
+## Qué incluye
+
+- **Un solo instalador para Kali y Debian.** Detecta el sistema y se adapta.
+- **Aspecto coherente:** tema Everblush, iconos Nordzy Cyan Dark, cursores Radioactive Nord, panel lateral, barra EWW y bloqueo i3lock-color.
+- **Terminal lista para usar:** Kitty y ZSH con Powerlevel10k, alias y funciones.
+- **Editor gráfico de atajos,** con `Super+Espacio`.
+- **Reversible:** guarda cada archivo y ajuste antes de cambiarlo, y deshace solo lo que falle.
+- **Guardián:** repara el escritorio al iniciar sesión y ofrece un modo seguro.
+
 ## Instalación
+
+Necesitas Kali o Debian 13 con escritorio XFCE, internet y 3 GB libres. En Debian, lee antes [docs/DEBIAN.md](docs/DEBIAN.md).
+
+> **El instalador quita programas:** Firefox y las terminales que no sean Kitty o la principal del sistema. Para conservarlos, añade `--skip browser,terminals`. Ver [Qué programas quita](#qué-programas-quita).
 
 Desde una terminal dentro de tu sesión XFCE, con tu usuario normal (sin `sudo`):
 
 ```bash
-git clone --depth 1 https://github.com/t4ifi/KaliCustom441.git
-cd KaliCustom441
+git clone --depth 1 https://github.com/t4ifi/KaliCustom441.git NexoraSys
+cd NexoraSys
 ./install.sh --check      # comprueba el sistema
 ./install.sh --dry-run    # muestra lo que haría, sin cambiar nada
 ./install.sh
 ```
 
-Necesitas Kali o Debian 13 con escritorio XFCE, internet y 3 GB libres. El instalador detecta el sistema y se adapta; las diferencias están en [docs/DEBIAN.md](docs/DEBIAN.md). La contraseña de `sudo` se pide solo para paquetes, programas predeterminados y LightDM. Al terminar, cierra sesión y vuelve a entrar.
+La contraseña de `sudo` se pide solo para paquetes, programas predeterminados y LightDM. Al terminar, cierra sesión y vuelve a entrar.
+
+Para actualizar: `git pull` y `./install.sh`. Se respetan los archivos y atajos que hayas editado.
+
+## Atajos
+
+| Teclas | Acción |
+|---|---|
+| `Super+Enter` | Kitty |
+| `Super+Espacio` | **Editor de atajos** |
+| `Super+A` | Rofi: buscar aplicaciones |
+| `Super+S` | Barra lateral EWW |
+| `Super+C` | Activar o desactivar Picom |
+| `Super+L` | Bloquear |
+| `Super+Q` | Cerrar ventana (el tema no muestra botones) |
+| `Super+1`…`9` | Cambiar de escritorio |
+
+Si ya usabas alguna combinación, se respeta y el instalador te avisa. `--force-shortcuts` la sustituye.
+
+Para cambiarlos, pulsa `Super+Espacio`, elige una acción y pulsa las teclas nuevas. El editor avisa si ya están en uso, permite deshacer y no deja usar letras sueltas, que te impedirían escribir. Con `+` añades atajos para cualquier programa.
 
 ## Componentes
 
@@ -46,22 +79,18 @@ Necesitas Kali o Debian 13 con escritorio XFCE, internet y 3 GB libres. El insta
 ./install.sh --keep-panels        # añade el panel sin ocultar los tuyos
 ```
 
-## Atajos
+## Qué programas quita
 
-| Teclas | Acción |
-|---|---|
-| `Super+Enter` | Kitty |
-| `Super+Espacio` | **Editor de atajos** |
-| `Super+A` | Rofi: buscar aplicaciones |
-| `Super+S` | Barra lateral EWW |
-| `Super+C` | Activar o desactivar Picom |
-| `Super+L` | Bloquear |
-| `Super+Q` | Cerrar ventana (el tema no muestra botones) |
-| `Super+1`…`9` | Cambiar de escritorio |
+- **Firefox:** se quita después de instalar LibreWolf desde su repositorio oficial. Tu perfil sigue en `~/.mozilla`. En Kali, como `kali-desktop-core` depende de Firefox, se instala el paquete vacío `kalicustom441-no-firefox` para no perder los metapaquetes del escritorio.
+- **Terminales:** quedan kitty y la principal del sistema: QTerminal en Kali, xfce4-terminal en Debian. Si otro programa necesita una terminal (por ejemplo, `airgeddon` usa `xterm`), esa se conserva y el instalador te avisa.
 
-Si ya usabas alguna combinación, se respeta y el instalador te avisa. `--force-shortcuts` la sustituye.
+`./install.sh --uninstall browser,terminals` reinstala lo que se quitó.
 
-Para cambiarlos, pulsa `Super+Espacio`, elige una acción y pulsa las teclas nuevas. El editor avisa si ya están en uso, permite deshacer y no deja usar letras sueltas, que te impedirían escribir. Con `+` añades atajos para cualquier programa.
+## Ajustes después de instalar
+
+- **Fondo:** están en `~/.local/share/wallpapers`; elígelo en los ajustes del escritorio.
+- **Tiempo de la barra lateral:** pon tu clave de OpenWeatherMap y tu ciudad en `~/.config/kalicustom441/weather.conf`.
+- **Aplicaciones Qt:** abre `qt5ct` o `qt6ct` y elige el estilo `kvantum`.
 
 ## Deshacer
 
@@ -77,32 +106,7 @@ Backups y logs están en `~/.local/state/kalicustom441/`. Restaurar funciona tam
 
 **Si usaste el instalador antiguo** y quieres recuperar tu XFCE de entonces, cierra la sesión gráfica, entra en una consola y ejecuta `./install.sh --recover-legacy`.
 
-## Qué programas quita
-
-- **Firefox:** se quita después de instalar LibreWolf desde su repositorio oficial. Tu perfil sigue en `~/.mozilla`. En Kali, como `kali-desktop-core` depende de Firefox, se instala el paquete vacío `kalicustom441-no-firefox` para no perder los metapaquetes del escritorio.
-- **Terminales:** quedan kitty y la principal del sistema: QTerminal en Kali, xfce4-terminal en Debian. Si otro programa necesita una terminal (por ejemplo, `airgeddon` usa `xterm`), esa se conserva y el instalador te avisa.
-
-`./install.sh --uninstall browser,terminals` reinstala lo que se quitó.
-
-## Ajustes después de instalar
-
-- **Fondo:** están en `~/.local/share/wallpapers`; elígelo en los ajustes del escritorio.
-- **Tiempo de la barra lateral:** pon tu clave de OpenWeatherMap y tu ciudad en `~/.config/kalicustom441/weather.conf`.
-- **Aplicaciones Qt:** abre `qt5ct` o `qt6ct` y elige el estilo `kvantum`.
-
-## Cómo está organizado
-
-| Carpeta | Contenido |
-|---|---|
-| `install.sh` | Opciones y orden de ejecución |
-| `lib/` | Logs, detección del sistema, backups, xfconf y paquetes |
-| `modules/` | Una función de instalación por componente |
-| `Components/` | Temas, iconos, fuentes, fondos, panel, EWW, Picom y bloqueo |
-| `Config/` | Kitty, Rofi, Powerlevel10k y utilidades de objetivo |
-| `scripts/` | Editor de atajos, `screenshot` y `whichSystem.py` |
-| `templates/` | Archivos que el instalador adapta a tu usuario |
-| `tests/` | Validación estática y prueba del núcleo en un HOME temporal |
-| `docs/` | [Estabilidad](docs/ESTABILIDAD.md), [solución de problemas](docs/SOLUCION-DE-PROBLEMAS.md), [pruebas](docs/PRUEBAS.md) y [diagnóstico de la versión 2](docs/DIAGNOSTICO.md) |
+Si el escritorio no responde, activa el modo seguro desde una consola con `~/.local/bin/kc441-guardian seguro`. Más ayuda en [solución de problemas](docs/SOLUCION-DE-PROBLEMAS.md) y [estabilidad](docs/ESTABILIDAD.md).
 
 ## Capturas
 
@@ -121,6 +125,22 @@ Backups y logs están en `~/.local/state/kalicustom441/`. Restaurar funciona tam
 | Ventanas en el panel | Prompt |
 |---|---|
 | ![Docklike](docs/preview/docklike.png) | ![Prompt](docs/preview/shell.png) |
+
+## Cómo está organizado
+
+| Carpeta | Contenido |
+|---|---|
+| `install.sh` | Opciones y orden de ejecución |
+| `lib/` | Logs, detección del sistema, backups, xfconf y paquetes |
+| `modules/` | Una función de instalación por componente |
+| `Components/` | Temas, iconos, fuentes, fondos, panel, EWW, Picom y bloqueo |
+| `Config/` | Kitty, Rofi, Powerlevel10k y utilidades de objetivo |
+| `scripts/` | Editor de atajos, `screenshot` y `whichSystem.py` |
+| `templates/` | Archivos que el instalador adapta a tu usuario |
+| `tests/` | Validación estática y prueba del núcleo en un HOME temporal |
+| `docs/` | [Debian](docs/DEBIAN.md), [estabilidad](docs/ESTABILIDAD.md), [solución de problemas](docs/SOLUCION-DE-PROBLEMAS.md), [pruebas](docs/PRUEBAS.md) y [diagnóstico de la versión 2](docs/DIAGNOSTICO.md) |
+
+El proyecto se llamaba KaliCustom441. Los comandos `kc441-…` y las carpetas `kalicustom441` conservan ese nombre para no perder los backups de instalaciones anteriores.
 
 ## Créditos
 

@@ -40,7 +40,7 @@ state_init() {
 state_lock() {
     is_dry && return 0
     exec 9> "$STATE_DIR/lock"
-    flock -n 9 || die "Ya hay otra ejecución de KaliCustom441 en curso"
+    flock -n 9 || die "Ya hay otra ejecución de NexoraSys en curso"
 }
 
 run_begin() {
