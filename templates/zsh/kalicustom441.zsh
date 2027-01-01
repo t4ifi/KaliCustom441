@@ -118,6 +118,11 @@ bindkey '\e\e' _kc_sudo
 # --- Prompt ---
 if [[ -r ~/.powerlevel10k/powerlevel10k.zsh-theme ]]; then
   NEWLINE_BEFORE_PROMPT=no      # opción de Kali; p10k gestiona sus propias líneas
+  # Un apagado brusco puede dejar vacío el programa que lee el estado de Git.
+  # Powerlevel10k no lo detecta y falla siempre; al borrarlo, lo descarga otra vez.
+  _kc_empty=(${XDG_CACHE_HOME:-$HOME/.cache}/gitstatus/gitstatusd-*(N.L0))
+  (( $#_kc_empty )) && command rm -f -- $_kc_empty
+  unset _kc_empty
   source ~/.powerlevel10k/powerlevel10k.zsh-theme
   [[ -f ~/.p10k.zsh ]] && source ~/.p10k.zsh
   typeset -g POWERLEVEL9K_INSTANT_PROMPT=quiet

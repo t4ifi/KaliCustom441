@@ -2,6 +2,11 @@
 
 Todos los cambios notables en este proyecto serán documentados aquí.
 
+## [3.4.1] - 2027-01-01
+
+### Corregido
+- Si el programa `gitstatusd` queda vacío (por ejemplo, tras un apagado brusco), la terminal lo borra para que Powerlevel10k lo descargue de nuevo, en lugar de mostrar «gitstatus failed to initialize» en cada arranque.
+
 ## [3.4.0] - 2027-01-01
 
 ### Cambiado

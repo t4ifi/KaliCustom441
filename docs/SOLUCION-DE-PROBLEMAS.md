@@ -9,6 +9,14 @@ Los logs están en `~/.local/state/kalicustom441/logs/`.
 3. Si no basta, ve a la carpeta del proyecto y ejecuta `./install.sh --restore latest`.
 4. Vuelve al escritorio con `Ctrl+Alt+F7` (o `F1`/`F2`, según el sistema).
 
+## La terminal muestra «gitstatus failed to initialize»
+
+Solo afecta al estado de Git en el prompt. Borra la copia descargada y abre otra terminal con internet; Powerlevel10k la descarga de nuevo:
+
+```bash
+rm -rf ~/.cache/gitstatus
+```
+
 ## Un componente falló
 
 Sus cambios ya se deshicieron y los demás siguen instalados. Mira el log, corrige la causa y repite solo ese: `./install.sh --only nombre`.
