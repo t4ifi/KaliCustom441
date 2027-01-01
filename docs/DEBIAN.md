@@ -2,7 +2,7 @@
 
 El mismo `install.sh` sirve para Kali y Debian. Detecta el sistema y cambia solo lo necesario.
 
-> **Estado:** comprobado con pruebas simuladas. Aún no se ha instalado en un Debian real: hazlo antes en una máquina virtual con instantánea.
+> **Estado:** la instalación termina en una máquina virtual con Debian 13. Está en estudio un parpadeo ocasional de la pantalla.
 
 ## Antes de empezar
 

@@ -154,6 +154,15 @@ sys ubuntu 26.04; t "otros sistemas solo avisan" is "$(distro_support)" sin-prob
     pkg_version() { echo 4.1.1-1; }; genmon_plugin 44115 cpu.sh 2000 >/dev/null 2>&1
     pkg_version() { echo 4.3.0-1; }; genmon_plugin 44117 mem.sh 2000 >/dev/null 2>&1
 )
+names() (   # qué nombres quedarían partiendo de los indicados
+    for f in "$ROOT_DIR"/modules/*.sh; do source "$f"; done
+    now="$1"; xf_get() { [[ -n "$now" ]] && printf '%s' "$now"; }; xf_set_array() { shift 3; now="$*"; }
+    short_workspace_names; echo "$now"
+)
+t "los nombres de fábrica pasan a números" is "$(names $'Área de trabajo 1\nÁrea de trabajo 2')" "1 2 3 4 5 6 7 8 9 10"
+t "también si no hay nombres guardados" is "$(names "")" "1 2 3 4 5 6 7 8 9 10"
+t "los nombres del usuario se respetan" is "$(names $'web\nÁrea de trabajo 2')" $'web\nÁrea de trabajo 2'
+t "los números de Kali no cambian" is "$(names $'1\n2')" $'1\n2'
 has_line() { grep -qxF -- "$2" "$STUB/$1"; }
 t "Kali conserva QTerminal y quita xfce4-terminal" eval 'has_line kali-mod_terminals_install "quitar xfce4-terminal" && ! has_line kali-mod_terminals_install "quitar qterminal"'
 t "Debian conserva xfce4-terminal" eval 'has_line debian-mod_terminals_install "quitar xterm" && ! has_line debian-mod_terminals_install "quitar xfce4-terminal"'

@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Gestor de ventanas, compositor, bloqueo, barra lateral, panel y atajos
 
-register xfwm4 default "Decoración de ventanas Everblush y márgenes"
+register xfwm4 default "Ventanas Everblush, márgenes, nombres de escritorios y sin pitido"
 mod_xfwm4_install() {
     local g=/general
     need_xfconf
@@ -18,6 +18,23 @@ mod_xfwm4_install() {
     xf_set xfwm4 $g/margin_right int 12
     xf_set xfwm4 $g/margin_left int 72
     xf_set xsettings /Gtk/DecorationLayout string ":"
+    short_workspace_names
+    # XFCE hace sonar el altavoz interno al cerrar sesión. Kali ya lo apaga.
+    if [[ ! -f /etc/xdg/autostart/xfce-disable-motherboard-beep.desktop ]]; then
+        install_file "$ROOT_DIR/templates/autostart/kc441-sin-pitido.desktop" "$HOME/.config/autostart/kc441-sin-pitido.desktop"
+        if ! is_dry && in_xfce_session; then xset b off >> "$LOG_FILE" 2>&1 || true; fi
+    fi
+}
+
+# «Área de trabajo 1» no cabe en el panel. Como en Kali, pasan a ser números,
+# pero solo si son los nombres de fábrica: los que haya puesto el usuario se respetan.
+short_workspace_names() {
+    local cur name
+    cur=$(xf_get xfwm4 /general/workspace_names) || cur=""
+    while IFS= read -r name; do
+        [[ -z "$name" || "$name" =~ ^.+\ [0-9]+$ ]] || return 0
+    done <<< "$cur"
+    xf_set_array xfwm4 /general/workspace_names string 1 2 3 4 5 6 7 8 9 10
 }
 
 register desktop-icons default "Ocultar los iconos del escritorio"

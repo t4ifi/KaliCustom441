@@ -2,6 +2,12 @@
 
 Todos los cambios notables en este proyecto serán documentados aquí.
 
+## [3.3.1] - 2027-01-01
+
+### Corregido
+- Debian: los escritorios del panel muestran números en lugar de un nombre cortado.
+- Debian: ya no suena el pitido del altavoz interno al cerrar sesión.
+
 ## [3.3.0] - 2027-01-01
 
 ### Añadido
