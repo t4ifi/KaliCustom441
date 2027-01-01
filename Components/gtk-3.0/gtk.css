@@ -2,6 +2,8 @@
 	Buttload of CSS
 	For beauty, probably!
 
+	Los números 441xx son los plugins que crea modules/40-desktop.sh.
+
 	NOTE:
 	Don't expect everything inside this thing to work out of the box. Why?
 	If you look at the IDs (starting with `#`), you'll see that many of them
@@ -65,33 +67,33 @@
 }
 
 /* Workspace indicator... */
-#pager-4 grid {
+#pager-44104 grid {
 	background-color: rgba(255,255,255,0.05);
 	margin: 4px;
 	border-radius: 3px;
 }
 
-#pager-4 button {
+#pager-44104 button {
 	padding: 3px;
 	margin: 5px;
 	background-color: transparent;
 }
-#pager-4 button:hover {
+#pager-44104 button:hover {
 	background-color: rgba(255,255,255,0.05);
 }
-#pager-4 button:checked {
+#pager-44104 button:checked {
 	box-shadow: none;
 	background-color: rgba(255,255,255,0.1);
 	color: #FFF;
 }
 
 /* 2 Separators before and after the genmon applets */
-#separator-12, #separator-2 {
+#separator-44112, #separator-44102 {
 	color: rgba(255,255,255,0.2);
 }
 
 /* Whiskermenu */
-#whiskermenu-8 button {
+#whiskermenu-44108 button {
 	background-color: #67b0e8;
 }
 window#whiskermenu-window>frame>border {
@@ -114,7 +116,7 @@ window#whiskermenu-window scrolledwindow {
 }
 
 /*********** Power button on the panel **************/
-#launcher-1 button {
+#launcher-44101 button {
 	background-color: #8ccf7e;
 }
 

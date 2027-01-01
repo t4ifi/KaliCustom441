@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
 
-if [[ "$1" == "--path" ]]; then
-    thunar $2
-else
-    notify-send -i "notification" "No such directory!"
+if [[ "$1" == "--path" && -d "$2" ]]; then
+    exec xdg-open "$2"
 fi
-
-# vim:ft=bash:nowrap
+notify-send -i "notification" "No such directory!"

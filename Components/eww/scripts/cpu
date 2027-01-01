@@ -1,42 +1,18 @@
 #!/bin/bash
 
-## Files and Data
-PREV_TOTAL=0
-PREV_IDLE=0
-cpuFile="/tmp/.cpu_usage"
+# El uso se calcula con la diferencia desde la lectura anterior
+state="${XDG_RUNTIME_DIR:-/tmp}/kc441-cpu-eww-$(id -u)"
 
-## Get CPU usage
 get_cpu() {
-    if [[ -f "${cpuFile}" ]]; then
-        fileCont=$(cat "${cpuFile}")
-        PREV_TOTAL=$(echo "${fileCont}" | head -n 1)
-        PREV_IDLE=$(echo "${fileCont}" | tail -n 1)
-    fi
-
-    CPU=(`cat /proc/stat | grep '^cpu '`) # Get the total CPU statistics.
-    unset CPU[0]                          # Discard the "cpu" prefix.
-    IDLE=${CPU[4]}                        # Get the idle CPU time.
-
-    # Calculate the total CPU time.
-    TOTAL=0
-
-    for VALUE in "${CPU[@]:0:4}"; do
-        let "TOTAL=$TOTAL+$VALUE"
-    done
-
-    if [[ "${PREV_TOTAL}" != "" ]] && [[ "${PREV_IDLE}" != "" ]]; then
-        # Calculate the CPU usage since we last checked.
-        let "DIFF_IDLE=$IDLE-$PREV_IDLE"
-        let "DIFF_TOTAL=$TOTAL-$PREV_TOTAL"
-        let "DIFF_USAGE=(1000*($DIFF_TOTAL-$DIFF_IDLE)/$DIFF_TOTAL+5)/10"
-        echo "${DIFF_USAGE}"
-    else
-        echo "?"
-    fi
-
-    # Remember the total and idle CPU times for the next check.
-    echo "${TOTAL}" > "${cpuFile}"
-    echo "${IDLE}" >> "${cpuFile}"
+    local user nice sys idle iowait irq softirq steal rest total pt=0 pi=0 dt di
+    read -r _ user nice sys idle iowait irq softirq steal rest < /proc/stat
+    total=$((user + nice + sys + idle + iowait + irq + softirq + steal))
+    idle=$((idle + iowait))
+    [[ -r "$state" ]] && read -r pt pi < "$state"
+    echo "$total $idle" > "$state"
+    dt=$((total - ${pt:-0})); di=$((idle - ${pi:-0}))
+    # Dos lecturas en el mismo instante darían una división por cero
+    (( dt > 0 )) && echo $(( (1000 * (dt - di) / dt + 5) / 10 )) || echo 0
 }
 
 get_cpu

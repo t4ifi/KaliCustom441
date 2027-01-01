@@ -1,0 +1,53 @@
+#!/bin/sh
+# Arranca, para o alterna Picom sin dejar nunca el escritorio sin compositor ni
+# con dos a la vez. Si Picom no aguanta, vuelve el compositor de xfwm4.
+# Uso: kc441-picom start|stop|restart|toggle
+
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/picom/picom.conf"
+LOG="${XDG_RUNTIME_DIR:-/tmp}/kc441-picom.$(id -u).log"
+# Ruta fija: un picom antiguo en /usr/local/bin taparía al del sistema
+PICOM=/usr/bin/picom
+[ -x "$PICOM" ] || PICOM=$(command -v picom)
+
+running() { pgrep -u "$(id -u)" -x picom >/dev/null 2>&1; }
+
+xfwm_compositor() {
+    xfconf-query -c xfwm4 -p /general/use_compositing -n -t bool -s "$1" 2>/dev/null ||
+    xfconf-query -c xfwm4 -p /general/use_compositing -t bool -s "$1" 2>/dev/null
+}
+
+start() {
+    running && return 0
+    if [ -z "$PICOM" ] || [ -z "$DISPLAY" ]; then xfwm_compositor true; return 1; fi
+    xfwm_compositor false
+    sleep 1
+    # En máquinas virtuales glx suele dar pantallas negras o parpadeos
+    if systemd-detect-virt --vm --quiet 2>/dev/null; then
+        set -- "xrender --no-use-damage"
+    else
+        set -- "glx" "xrender"
+    fi
+    for backend in "$@"; do
+        # shellcheck disable=SC2086  # el segundo elemento son opciones separadas
+        setsid "$PICOM" --config "$CONF" --backend $backend >"$LOG" 2>&1 </dev/null &
+        sleep 3
+        running && return 0
+    done
+    xfwm_compositor true
+    return 1
+}
+
+stop() {
+    running && pkill -u "$(id -u)" -x picom
+    i=0
+    while running && [ "$i" -lt 20 ]; do sleep 0.2; i=$((i + 1)); done
+    xfwm_compositor true
+}
+
+case "$1" in
+    start)   start ;;
+    stop)    stop ;;
+    restart) stop; start ;;
+    toggle)  if running; then stop; else start; fi ;;
+    *)       echo "Uso: $0 start|stop|restart|toggle" >&2; exit 2 ;;
+esac

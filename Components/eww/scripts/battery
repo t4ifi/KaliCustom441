@@ -3,6 +3,16 @@
 BAT=`ls /sys/class/power_supply | grep BAT | head -n 1`
 dir="/sys/class/power_supply/${BAT}/status"
 
+# Sin batería (VM, sobremesa): valores fijos para que EWW pueda abrir la barra
+if [[ -z "$BAT" ]]; then
+    case "$1" in
+        --perc) echo 100 ;;
+        --stat) echo "AC" ;;
+        --icon) printf "" ;;
+    esac
+    exit 0
+fi
+
 # Battery percentage
 bat_perc() {
     cat /sys/class/power_supply/${BAT}/capacity
@@ -17,7 +27,7 @@ bat_stat() {
 # Requires icomoon feather font
 bat_icon() {
     read -r status < "$dir"
-    if [ $status == "Discharging" ]; then
+    if [ "$status" = "Discharging" ]; then
         printf "";
     else
         printf "";

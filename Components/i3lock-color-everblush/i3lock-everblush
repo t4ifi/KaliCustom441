@@ -29,8 +29,6 @@ i3lock \
   --inside-color=$base03$alpha \
   --ringver-color=$green$alpha \
   --ringwrong-color=$red$alpha \
-  --ringver-color=$green$alpha \
-  --ringwrong-color=$red$alpha \
   --ring-color=$base02$alpha \
   --line-uses-ring \
   --keyhl-color=$blue$alpha \
@@ -50,9 +48,9 @@ i3lock \
   --date-str="%a, %b %e %Y" \
   --verif-text="Verifying..." \
   --wrong-text="Auth Failed" \
-  --noinput="No Input" \
+  --noinput-text="No Input" \
   --lock-text="Locking..." \
-  --lockfailed="Lock Failed" \
+  --lockfailed-text="Lock Failed" \
   --time-font=$font \
   --date-font=$font \
   --layout-font=$font \
@@ -62,4 +60,7 @@ i3lock \
   --ring-width=9 \
   --pass-media-keys \
   --pass-screen-keys \
-  --pass-volume-keys \
+  --pass-volume-keys && exit 0
+
+# Si i3lock falla, el equipo no debe quedarse sin bloquear
+xfce4-screensaver-command --lock || loginctl lock-session

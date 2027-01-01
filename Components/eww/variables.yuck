@@ -2,20 +2,20 @@
 
 (defpoll CPU_USAGE :interval "1s"  "~/.config/eww/scripts/cpu")
 
-(defpoll MEM_USAGE :interval "1s"  "~/.config/eww/scripts/mem --mem_val")
-(defpoll MEM_USAGE_PERC :interval "1s"  "~/.config/eww/scripts/mem --mem_perc")
-(defpoll SWAP_USAGE :interval "1s"  "~/.config/eww/scripts/mem --swap_val")
-(defpoll SWAP_USAGE_PERC :interval "1s"  "~/.config/eww/scripts/mem --swap_perc")
+(defpoll MEM_USAGE :interval "2s"  "~/.config/eww/scripts/mem --mem_val")
+(defpoll MEM_USAGE_PERC :interval "2s"  "~/.config/eww/scripts/mem --mem_perc")
+(defpoll SWAP_USAGE :interval "2s"  "~/.config/eww/scripts/mem --swap_val")
+(defpoll SWAP_USAGE_PERC :interval "2s"  "~/.config/eww/scripts/mem --swap_perc")
 
-(defpoll DISK_USAGE :interval "1s"  "~/.config/eww/scripts/disk")
+(defpoll DISK_USAGE :interval "30s"  "~/.config/eww/scripts/disk")
 
 (defpoll brightness :interval "1s" "~/.config/eww/scripts/blight")
 (defpoll volume :interval "1s" "~/.config/eww/scripts/vol --vol")
 (defpoll micro :interval "1s" "~/.config/eww/scripts/vol --micro")
 
-(defpoll BAT_PERCENTAGE :interval "1s" "~/.config/eww/scripts/battery --perc")
-(defpoll BAT_ICON :interval "1s" "~/.config/eww/scripts/battery --icon")
-(defpoll BAT_STATUS :interval "1s" "~/.config/eww/scripts/battery --stat")
+(defpoll BAT_PERCENTAGE :interval "10s" "~/.config/eww/scripts/battery --perc")
+(defpoll BAT_ICON :interval "10s" "~/.config/eww/scripts/battery --icon")
+(defpoll BAT_STATUS :interval "10s" "~/.config/eww/scripts/battery --stat")
 
 
 
@@ -41,5 +41,5 @@
 
 
 
-;; Available updates (FOR PACMAN ONLY)
-(defpoll UPDATES :interval "900s" `checkupdates | wc -l`)
+;; Actualizaciones disponibles (APT)
+(defpoll UPDATES :interval "900s" `apt list --upgradable 2>/dev/null | tail -n +2 | wc -l`)

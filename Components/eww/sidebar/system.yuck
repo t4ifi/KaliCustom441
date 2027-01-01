@@ -14,7 +14,7 @@
                         :max 101
                         :value volume
                         :orientation "h"
-                        :onchange "amixer -D pulse sset Master {}%"
+                        :onchange "pactl set-sink-volume @DEFAULT_SINK@ {}%"
                         :class "volbar"
                 )
 			)
@@ -27,7 +27,7 @@
 						:max 101
 						:value brightness
 						:orientation "h"
-						:onchange "brightnessctl set {}%"
+						:onchange "brightnessctl -q -c backlight set {}%"
 						:class "bribar"
 				)
 			)
@@ -40,7 +40,7 @@
 						:max 101
 						:value micro
 						:orientation "h"
-						:onchange "amixer -D pulse sset Capture {}%"
+						:onchange "pactl set-source-volume @DEFAULT_SOURCE@ {}%"
 						:class "micbar"
 				)
 			)

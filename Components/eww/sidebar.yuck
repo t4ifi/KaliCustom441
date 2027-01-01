@@ -83,10 +83,10 @@
 
 (defwindow sidebar :stacking "fg"
 				  :focusable "false"
-				  :screen 1
+				  :monitor 0
 				  :windowtype "dock"
-	    		  :geometry (geometry   :x 0
-	    								:y 0
+	    		  :geometry (geometry   :x "0px"
+	    								:y "0px"
 	    								:anchor "center right")
 					(sidebar)
 )

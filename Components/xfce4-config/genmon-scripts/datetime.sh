@@ -1,25 +1,7 @@
 #!/usr/bin/env bash
+# Hora en el panel; fecha y hora completas en el globo de ayuda
 
-#genmon script for displaying the time
-#displays date and time on the tooltip
+readonly ICON="$(dirname "$(readlink -f "$0")")/../assets/icons/clock.svg"
 
-readonly ICON="$HOME/.assets/icons/clock.svg"
-
-TIME=`date '+%H:%M'`
-DATE=$(echo "\uf073 ")
-DATE+=`date '+ %d %B %A %H:%M'`
-
-# Panel
-INFO="<img>${ICON}</img>"
-INFO+="<txt>${TIME}</txt>"
-
-# Tooltip
-MORE_INFO="<tool>"
-MORE_INFO+="${DATE}"
-MORE_INFO+="</tool>"
-
-# Panel Print
-echo -e "${INFO}"
-
-# Tooltip Print
-echo -e "${MORE_INFO}"
+echo "<img>${ICON}</img><txt>$(date '+%H:%M')</txt>"
+printf '<tool>\uf073  %s</tool>\n' "$(date '+%d %B %A %H:%M')"

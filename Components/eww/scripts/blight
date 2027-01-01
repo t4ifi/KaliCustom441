@@ -1,7 +1,4 @@
 #!/bin/bash
-
-get_blight() {
-	brightnessctl -m -d intel_backlight | awk -F, '{print substr($4, 0, length($4)-1)}' | tr -d '%'
-}
-
-get_blight
+# Brillo de la pantalla (0-100). Sin pantalla regulable (VM, sobremesa) da 0.
+v=$(brightnessctl -m -c backlight 2>/dev/null | head -n 1 | cut -d, -f4 | tr -d '%')
+echo "${v:-0}"
