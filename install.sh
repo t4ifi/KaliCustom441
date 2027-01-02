@@ -182,7 +182,7 @@ cmd_install() {
 
     title "Resumen"
     (( ${#done_list[@]} )) && ok "Completados: ${done_list[*]}"
-    if (( ${#failed[@]} )); then 
+    if (( ${#failed[@]} )); then
         error "Con errores (deshechos): ${failed[*]}"
         info "Para reintentar solo eso: ./install.sh --only $(IFS=,; echo "${failed[*]}")"
     fi

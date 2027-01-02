@@ -140,7 +140,7 @@ Si el escritorio no responde, activa el modo seguro desde una consola con `~/.lo
 | `tests/` | Validación estática y prueba del núcleo en un HOME temporal |
 | `docs/` | [Debian](docs/DEBIAN.md), [estabilidad](docs/ESTABILIDAD.md), [solución de problemas](docs/SOLUCION-DE-PROBLEMAS.md), [pruebas](docs/PRUEBAS.md) y [diagnóstico de la versión 2](docs/DIAGNOSTICO.md) |
 
-El proyecto se llamaba NexoraSys. Si lo instalaste con ese nombre, `./install.sh` cambia los comandos y carpetas al nuevo y conserva tus backups, atajos y ajustes.
+El proyecto se llamaba KaliCustom441. Si lo instalaste con ese nombre, `./install.sh` cambia los comandos y carpetas al nuevo y conserva tus backups, atajos y ajustes.
 
 ## Créditos
 
