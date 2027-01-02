@@ -11,7 +11,7 @@ El proyecto no toca el kernel, los controladores ni el arranque. El gestor de ve
 | Faltan el gestor de ventanas, el escritorio o los ajustes al entrar | El guardián los inicia |
 | Tres sesiones seguidas de menos de un minuto | Se activa el modo seguro |
 | i3lock-color falla | Bloquea el salvapantallas de XFCE |
-| EWW deja de funcionar tras una actualización | Solo se pierde la barra lateral. Para recompilarla: `./install.sh --uninstall eww`, borra `~/.cache/kalicustom441/src/eww` y `./install.sh --only eww` |
+| EWW deja de funcionar tras una actualización | Solo se pierde la barra lateral. Para recompilarla: `./install.sh --uninstall eww`, borra `~/.cache/nexorasys/src/eww` y `./install.sh --only eww` |
 | Quedan menos de 2 GB libres | Aviso al entrar |
 
 El guardián actúa cuando la sesión ya se ha abierto. **No protege** de un kernel o controlador gráfico defectuoso, de una actualización de Kali a medias ni de un disco averiado.
@@ -28,7 +28,7 @@ Kali se actualiza de forma continua, y ese es el mayor riesgo con o sin este pro
 
 ## Si un día no entra
 
-1. `Ctrl+Alt+F3`, inicia sesión y ejecuta `~/.local/bin/kc441-guardian seguro`.
+1. `Ctrl+Alt+F3`, inicia sesión y ejecuta `~/.local/bin/nexora-guardian seguro`.
 2. Vuelve con `Ctrl+Alt+F7` e inténtalo de nuevo.
 3. Si sigue igual: `./install.sh --restore original` desde la carpeta del proyecto.
 4. Si no hay consola, arranca con el kernel anterior o recupera una instantánea de Timeshift desde un USB de instalación.

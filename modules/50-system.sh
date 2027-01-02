@@ -66,9 +66,9 @@ mod_root_zsh_install() {
     install_sys_file "$ROOT_DIR/Config/zsh/p10k-root.zsh" /root/.p10k.zsh 644
     tmp=$(mktemp -d)
     mkdir "$tmp/conf"
-    cp "$ROOT_DIR/templates/zsh/kalicustom441.zsh" "$tmp/conf/zshrc.zsh"
-    if ! as_root cmp -s "$tmp/conf/zshrc.zsh" /root/.config/kalicustom441/zshrc.zsh; then
-        install_sys_tree "$tmp/conf" /root/.config/kalicustom441
+    cp "$ROOT_DIR/templates/zsh/nexorasys.zsh" "$tmp/conf/zshrc.zsh"
+    if ! as_root cmp -s "$tmp/conf/zshrc.zsh" /root/.config/nexorasys/zshrc.zsh; then
+        install_sys_tree "$tmp/conf" /root/.config/nexorasys
     fi
     if as_root test -L /root/.zshrc || ! as_root test -f /root/.zshrc; then
         cp "$(skel_zshrc)" "$tmp/zshrc"      # nunca un enlace a un archivo del usuario
@@ -77,9 +77,13 @@ mod_root_zsh_install() {
     fi
     out="$tmp/zshrc.new"
     _block_render "$tmp/zshrc" fin fin "#" "" \
-'[[ -r "$HOME/.config/kalicustom441/zshrc.zsh" ]] && source "$HOME/.config/kalicustom441/zshrc.zsh"' > "$out"
+'[[ -r "$HOME/.config/nexorasys/zshrc.zsh" ]] && source "$HOME/.config/nexorasys/zshrc.zsh"' > "$out"
     install_sys_file "$out" /root/.zshrc 644
     rm -rf "$tmp"
+    if as_root test -d /root/.config/kalicustom441; then      # nombre anterior
+        record_sys /root/.config/kalicustom441
+        as_root rm -rf -- /root/.config/kalicustom441
+    fi
 }
 
 register findex optional "Lanzador Findex (experimental; se compila). Rofi ya cubre esta función"
@@ -98,5 +102,5 @@ mod_findex_install() {
     fi
     install_file "$ROOT_DIR/Components/findex/settings.toml" "$HOME/.config/findex/settings.toml"
     install_file "$ROOT_DIR/Components/findex/style.css" "$HOME/.config/findex/style.css"
-    render_file "$ROOT_DIR/templates/autostart/kc441-findex.desktop" "$HOME/.config/autostart/kc441-findex.desktop"
+    render_file "$ROOT_DIR/templates/autostart/nexora-findex.desktop" "$HOME/.config/autostart/nexora-findex.desktop"
 }

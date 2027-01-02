@@ -137,7 +137,7 @@ preflight() {
     for name in Components Config scripts templates; do
         [[ -d "$ROOT_DIR/$name" ]] || { error "Falta la carpeta $name del repositorio"; errors=$((errors + 1)); }
     done
-    if grep -q $'\r' "$ROOT_DIR/templates/bin/kc441-picom" 2>/dev/null; then
+    if grep -q $'\r' "$ROOT_DIR/templates/bin/nexora-picom" 2>/dev/null; then
         error "Los archivos tienen finales de línea de Windows (CRLF). Clona el repositorio con git dentro de Linux"
         errors=$((errors + 1))
     fi

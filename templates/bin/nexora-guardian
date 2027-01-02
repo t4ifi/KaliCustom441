@@ -8,14 +8,14 @@
 
 PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:$PATH"; export PATH
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}"
-DIR="${XDG_STATE_HOME:-$HOME/.local/state}/kalicustom441/guardian"
+DIR="${XDG_STATE_HOME:-$HOME/.local/state}/nexorasys/guardian"
 SAVED="$DIR/modo-seguro"        # valores anteriores; si existe, el modo está activo
 COUNT="$DIR/arranques"
 LOG="$DIR/guardian.log"
-CSS="$CONF/gtk-3.0/kalicustom441.css"
-AUTO="$CONF/autostart/kc441-picom.desktop"
+CSS="$CONF/gtk-3.0/nexorasys.css"
+AUTO="$CONF/autostart/nexora-picom.desktop"
 OWN_PANEL=441
-WAIT="${KC441_WAIT:-1}"         # las pruebas lo ponen a 0
+WAIT="${NEXORA_WAIT:-1}"         # las pruebas lo ponen a 0
 TAB=$(printf '\t')
 
 mkdir -p "$DIR" || exit 1
@@ -81,10 +81,10 @@ safe_on() {
     mv -f "$SAVED.nuevo" "$SAVED"     # desde aquí, «normal» puede deshacerlo
     [ -f "$CSS" ] && mv -f "$CSS" "$CSS.off"
     [ -f "$AUTO" ] && mv -f "$AUTO" "$AUTO.off"
-    command -v kc441-picom >/dev/null && kc441-picom stop
+    command -v nexora-picom >/dev/null && nexora-picom stop
     other=$(other_panel)
     if [ -n "$other" ]; then use_panels "$other"; fi
-    say "Modo seguro activado. Para volver: kc441-guardian normal"
+    say "Modo seguro activado. Para volver: nexora-guardian normal"
 }
 
 safe_off() {
@@ -98,7 +98,7 @@ safe_off() {
     # shellcheck disable=SC2086  # lista de números
     [ -n "$ids" ] && use_panels $ids
     rm -f "$SAVED"; echo 0 > "$COUNT"     # antes de Picom, que lo consulta
-    [ -f "$AUTO" ] && [ -n "${DISPLAY:-}" ] && command -v kc441-picom >/dev/null && kc441-picom start
+    [ -f "$AUTO" ] && [ -n "${DISPLAY:-}" ] && command -v nexora-picom >/dev/null && nexora-picom start
     say "Modo normal activado"
 }
 
@@ -150,5 +150,5 @@ case "${1:-}" in
     seguro) safe_on ;;
     normal) safe_off ;;
     estado) status ;;
-    *) echo "Uso: kc441-guardian seguro|normal|estado" >&2; exit 2 ;;
+    *) echo "Uso: nexora-guardian seguro|normal|estado" >&2; exit 2 ;;
 esac

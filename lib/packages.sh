@@ -10,11 +10,33 @@ pkg_available() {
     [[ -n "$c" && "$c" != "(none)" ]]
 }
 
+# Recién encendido el equipo, el actualizador automático suele tener APT ocupado:
+# se espera a que termine. Las descargas que fallen se reintentan.
+APT_OPTS=(-o DPkg::Lock::Timeout=300 -o Acquire::Retries=3)
+
 _apt_update_once() {
     [[ -n "$RUN_DIR" && -e "$RUN_DIR/.apt-updated" ]] && return 0
-    run "Actualizar la lista de paquetes" sudo apt-get update ||
+    run "Actualizar la lista de paquetes" sudo apt-get update "${APT_OPTS[@]}" ||
         warn "apt-get update falló; sigo con la lista actual"
     touch "$RUN_DIR/.apt-updated"
+}
+
+_apt_install() {
+    run "Instalar $*" sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        "${APT_OPTS[@]}" -o Dpkg::Options::=--force-confold "$@"
+}
+
+# Un error 404 suele ser una lista de paquetes antigua o una réplica a medio
+# actualizar. Se repite una vez con la lista nueva, sin permitir que quite nada.
+_apt_retry() {
+    local plan
+    info "Actualizo la lista de paquetes y lo intento otra vez"
+    rm -f "$RUN_DIR/.apt-updated"; _apt_update_once
+    plan=$(LC_ALL=C apt-get -s install --no-install-recommends "$@" 2>> "$LOG_FILE") || return 1
+    if [[ -z "$APT_ALLOW_REMOVE" ]] && grep -q '^Remv ' <<< "$plan"; then
+        error "APT quitaría otros paquetes para instalar: $*. No se instala"; return 1
+    fi
+    _apt_install "$@"
 }
 
 # apt_ensure [--optional] paquete|alternativa ...
@@ -60,9 +82,7 @@ apt_ensure() {
                 (( optional )); return
             fi
         done
-        if run "Instalar ${want[*]}" sudo env DEBIAN_FRONTEND=noninteractive \
-                apt-get install -y --no-install-recommends \
-                -o Dpkg::Options::=--force-confold "${want[@]}"; then
+        if _apt_install "${want[@]}" || _apt_retry "${want[@]}"; then
             for p in "${want[@]}"; do record_pkg "$p"; done
         else
             (( optional )); return

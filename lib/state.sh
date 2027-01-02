@@ -23,8 +23,8 @@
 #        pkg    (entrada inerte; los paquetes se anotan en packages.tsv)
 # ==============================================================================
 
-STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/kalicustom441"
-CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/kalicustom441"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/nexorasys"
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/nexorasys"
 LEDGER_DIR="$STATE_DIR/ledger"
 BACKUP_DIR="$STATE_DIR/backups"
 RUN_DIR=""
@@ -102,7 +102,8 @@ _assert_sys_path() {
     case "$1" in
         /usr/share/themes/?*|/usr/share/icons/?*|/opt/findex|/etc/lightdm/lightdm-gtk-greeter.conf) ;;
         /etc/apt/keyrings/librewolf.asc|/etc/apt/sources.list.d/librewolf.sources) ;;
-        /root/.zshrc|/root/.p10k.zsh|/root/.powerlevel10k|/root/.config/kalicustom441) ;;
+        /root/.zshrc|/root/.p10k.zsh|/root/.powerlevel10k|/root/.config/nexorasys) ;;
+        /root/.config/kalicustom441) ;;      # nombre anterior del proyecto
         *) error "Ruta de sistema no permitida: $1"; return 1 ;;
     esac
 }
@@ -161,6 +162,7 @@ install_file() {
     _assert_home_path "$dst" || return 1
     if [[ -f "$dst" && ! -L "$dst" ]] && cmp -s -- "$src" "$dst" &&
        [[ "$(stat -c %a "$dst")" == "$mode" ]]; then
+        if ! is_dry && [[ -z "${BLOCK_TAG:-}" ]]; then _mark_set "$dst" "$(sha256sum < "$src" | cut -d' ' -f1)"; fi
         log "Sin cambios: $dst"; return 0
     fi
     if [[ -z "${BLOCK_TAG:-}" ]]; then
@@ -170,7 +172,7 @@ install_file() {
     if is_dry; then sim "escribir $dst"; return 0; fi
     record_file "$dst" "${BLOCK_TAG:-}" || return 1
     mkdir -p -- "$(dirname "$dst")" || return 1
-    tmp=$(mktemp -- "$(dirname "$dst")/.kc441.XXXXXX") || return 1
+    tmp=$(mktemp -- "$(dirname "$dst")/.nexora.XXXXXX") || return 1
     if ! { cat -- "$src" > "$tmp" && chmod "$mode" "$tmp"; }; then rm -f -- "$tmp"; return 1; fi
     if [[ -d "$dst" && ! -L "$dst" ]]; then rm -rf -- "$dst" || return 1; fi
     mv -fT -- "$tmp" "$dst" || return 1
@@ -189,7 +191,7 @@ render_file() {
 }
 
 render_to() {
-    python3 - "$1" "HOME=$HOME" "CONFIG=$KC_CONFIG" "DATA=$KC_DATA" "${RENDER_VARS[@]}" <<'PY'
+    python3 - "$1" "HOME=$HOME" "CONFIG=$NX_CONFIG" "DATA=$NX_DATA" "${RENDER_VARS[@]}" <<'PY'
 import sys
 text = open(sys.argv[1], encoding="utf-8", newline="").read().replace("\r\n", "\n")
 for pair in sys.argv[2:]:
@@ -220,12 +222,15 @@ install_tree() {
     local src="$1" dst="$2" tmp sig
     [[ -d "$src" ]] || { error "No existe la carpeta de origen: $src"; return 1; }
     _assert_home_path "$dst" || return 1
-    if [[ ! -L "$dst" ]] && tree_equal "$src" "$dst"; then log "Sin cambios: $dst"; return 0; fi
     sig=$(tree_signature "$src")
+    if [[ ! -L "$dst" ]] && tree_equal "$src" "$dst"; then
+        if ! is_dry; then _mark_set "$dst" "$sig"; fi
+        log "Sin cambios: $dst"; return 0
+    fi
     user_edited "$dst" "$sig" && { info "Conservo tus cambios en $dst (--force lo reinstala)"; return 0; }
     if is_dry; then sim "copiar carpeta a $dst"; return 0; fi
     mkdir -p -- "$(dirname "$dst")" || return 1
-    tmp=$(mktemp -d -- "$(dirname "$dst")/.kc441.XXXXXX") || return 1
+    tmp=$(mktemp -d -- "$(dirname "$dst")/.nexora.XXXXXX") || return 1
     if ! { cp -r -- "$src/." "$tmp/" && chmod -R u+rwX,go+rX,go-w "$tmp"; }; then rm -rf -- "$tmp"; return 1; fi
     record_file "$dst" || { rm -rf -- "$tmp"; return 1; }
     rm -rf -- "$dst" && mv -T -- "$tmp" "$dst" || return 1
@@ -241,8 +246,8 @@ install_sys_file() {
     record_sys "$dst" || return 1
     as_root mkdir -p -- "$(dirname "$dst")" || return 1
     # Copia junto al destino y renombra: nunca queda un archivo a medias
-    as_root install -o root -g root -m "$mode" -- "$src" "$dst.kc441-new" || return 1
-    as_root mv -fT -- "$dst.kc441-new" "$dst" || return 1
+    as_root install -o root -g root -m "$mode" -- "$src" "$dst.nexora-new" || return 1
+    as_root mv -fT -- "$dst.nexora-new" "$dst" || return 1
     ok "Escrito $dst"
 }
 
@@ -252,12 +257,12 @@ install_sys_tree() {
     _assert_sys_path "$dst" || return 1
     if [[ ! -L "$dst" ]] && tree_equal "$src" "$dst"; then log "Sin cambios: $dst"; return 0; fi
     if is_dry; then sim "copiar carpeta a $dst (root)"; return 0; fi
-    as_root rm -rf -- "$dst.kc441-new" || return 1
+    as_root rm -rf -- "$dst.nexora-new" || return 1
     as_root mkdir -p -- "$(dirname "$dst")" || return 1
-    as_root cp -r --no-preserve=ownership,mode -- "$src" "$dst.kc441-new" || return 1
-    as_root chmod -R u+rwX,go+rX,go-w "$dst.kc441-new" || return 1
+    as_root cp -r --no-preserve=ownership,mode -- "$src" "$dst.nexora-new" || return 1
+    as_root chmod -R u+rwX,go+rX,go-w "$dst.nexora-new" || return 1
     record_sys "$dst" || return 1
-    as_root rm -rf -- "$dst" && as_root mv -T -- "$dst.kc441-new" "$dst" || return 1
+    as_root rm -rf -- "$dst" && as_root mv -T -- "$dst.nexora-new" "$dst" || return 1
     ok "Instalado $dst"
 }
 
@@ -269,8 +274,10 @@ import os, sys
 path, tag, where, pre, post, body = sys.argv[1:7]
 enc = dict(encoding="utf-8", errors="surrogateescape", newline="")
 text = open(path, **enc).read() if os.path.exists(path) else ""
-begin = f"{pre} >>> kalicustom441:{tag} >>>{post}"
-end = f"{pre} <<< kalicustom441:{tag} <<<{post}"
+for arrows in (">>>", "<<<"):       # bloques escritos con el nombre anterior
+    text = text.replace(f"{arrows} kalicustom441:{tag} {arrows}", f"{arrows} nexorasys:{tag} {arrows}")
+begin = f"{pre} >>> nexorasys:{tag} >>>{post}"
+end = f"{pre} <<< nexorasys:{tag} <<<{post}"
 block = f"{begin}\n{body}\n{end}\n"
 if begin in text and end in text and text.index(begin) < text.index(end):
     head, rest = text.split(begin, 1)
@@ -323,7 +330,7 @@ import re, sys
 path, tag, backup = sys.argv[1:4]
 enc = dict(encoding="utf-8", errors="surrogateescape", newline="")
 t = re.escape(tag)
-rx = re.compile(r"^[^\n]*>>> kalicustom441:%s >>>[^\n]*\n.*?^[^\n]*<<< kalicustom441:%s <<<[^\n]*(?:\n|\Z)" % (t, t), re.S | re.M)
+rx = re.compile(r"^[^\n]*>>> (?:nexorasys|kalicustom441):%s >>>[^\n]*\n.*?^[^\n]*<<< (?:nexorasys|kalicustom441):%s <<<[^\n]*(?:\n|\Z)" % (t, t), re.S | re.M)
 old = rx.search(open(backup, **enc).read()) if backup else None
 text = open(path, **enc).read()
 if rx.search(text):
@@ -337,8 +344,8 @@ PY
     if (( rc == 0 )); then
         if [[ -z "$backup" && ! -s "$tmp" ]]; then
             rm -f -- "$file"               # el archivo lo creamos nosotros
-        elif chmod --reference="$file" "$tmp" && cp -p -- "$tmp" "$file.kc441-undo"; then
-            mv -fT -- "$file.kc441-undo" "$file" || rc=1
+        elif chmod --reference="$file" "$tmp" && cp -p -- "$tmp" "$file.nexora-undo"; then
+            mv -fT -- "$file.nexora-undo" "$file" || rc=1
         else
             rc=1
         fi
@@ -360,7 +367,7 @@ undo_entry() {
             if [[ "$data" == absent ]]; then rm -rf -- "$target"; return; fi
             [[ -e "$dir/files/$seq" || -L "$dir/files/$seq" ]] || { error "Falta el backup de $target"; return 1; }
             mkdir -p -- "$(dirname "$target")" || return 1
-            tmp="$(dirname "$target")/.kc441-undo.$$"
+            tmp="$(dirname "$target")/.nexora-undo.$$"
             rm -rf -- "$tmp"
             cp -a -- "$dir/files/$seq" "$tmp" || { rm -rf -- "$tmp"; return 1; }
             rm -rf -- "$target" && mv -T -- "$tmp" "$target" ;;

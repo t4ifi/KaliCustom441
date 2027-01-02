@@ -5,7 +5,7 @@
 readonly ICON=$'\xee\xa5\x90'   # «cpu» de la fuente feather
 
 # El uso se calcula con la diferencia desde la lectura anterior
-state="${XDG_RUNTIME_DIR:-/tmp}/kc441-cpu-panel-$(id -u)"
+state="${XDG_RUNTIME_DIR:-/tmp}/nexora-cpu-panel-$(id -u)"
 
 get_cpu() {
     local user nice sys idle iowait irq softirq steal rest total pt=0 pi=0 dt di

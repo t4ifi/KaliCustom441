@@ -9,7 +9,7 @@ bash_files=(install.sh lib/*.sh modules/*.sh tests/*.sh Config/bin/*.sh
     Components/xfce4-panel/genmon/*.sh Components/eww/scripts/*)
 for f in "${bash_files[@]}"; do bash -n "$f" || bad "$f"; done
 for f in templates/bin/* scripts/screenshot Components/i3lock-color-everblush/i3lock-everblush; do sh -n "$f" || bad "$f"; done
-if command -v zsh >/dev/null; then zsh -n templates/zsh/kalicustom441.zsh || bad "plantilla zsh"; fi
+if command -v zsh >/dev/null; then zsh -n templates/zsh/nexorasys.zsh || bad "plantilla zsh"; fi
 if command -v python3 >/dev/null; then
     python3 -c 'import ast,sys; ast.parse(open(sys.argv[1], encoding="utf-8").read())' scripts/whichSystem.py || bad whichSystem.py
     python3 -c 'import json,sys; json.load(open(sys.argv[1], encoding="utf-8"))' Config/fastfetch/config.jsonc || bad fastfetch
@@ -40,6 +40,12 @@ if grep -nE 'curl[^|]*\| *(ba)?sh' "${code[@]}"; then bad "se ejecuta código de
 if grep -nE 'sudo +(cp|mv|tee|make|cargo)' "${code[@]}"; then bad "sudo directo: usa as_root"; fi
 if grep -rn '/home/kali' "${code[@]}" templates Components/eww \
     Components/neofetch/config.conf Components/xfce4-panel; then bad "rutas de otro usuario"; fi
+
+if git rev-parse >/dev/null 2>&1; then     # solo la migración y su prueba conocen el nombre anterior
+    old=$(git grep -lIiE 'kalicustom441|kc441' -- ':!CHANGELOG.md' ':!README.md' ':!lib/migrate.sh' ':!lib/state.sh' \
+        ':!modules/35-defaults.sh' ':!modules/50-system.sh' ':!templates/apt/no-firefox.control' ':!tests')
+    [[ -z "$old" ]] || bad "queda el nombre anterior en: $old"
+fi
 
 echo "5. Componentes"
 names=$(grep -ohE '^register [a-z0-9-]+' modules/*.sh | cut -d' ' -f2)

@@ -7,10 +7,10 @@ trap 'rm -rf -- "$SANDBOX"' EXIT
 export HOME="$SANDBOX/home"; mkdir -p "$HOME"
 unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME DISPLAY DBUS_SESSION_BUS_ADDRESS
 set -uo pipefail
-KC_CONFIG="$HOME/.config/kalicustom441"; KC_DATA="$HOME/.local/share/kalicustom441"
+NX_CONFIG="$HOME/.config/nexorasys"; NX_DATA="$HOME/.local/share/nexorasys"
 DRY_RUN=0 ASSUME_YES=1 NO_ROOT=1 FORCE=0
 COMPONENTS=(); declare -A COMP_MODE COMP_DESC; register() { :; }
-for f in "$ROOT_DIR"/lib/{common,system,state,xfconf,packages}.sh; do source "$f"; done
+for f in "$ROOT_DIR"/lib/{common,system,state,xfconf,packages,migrate}.sh; do source "$f"; done
 fails=0
 t() { local d="$1"; shift; if "$@"; then echo "  bien   $d"; else echo "  FALLO  $d"; fails=$((fails + 1)); fi; }
 quiet() { "$@" >/dev/null 2>&1; }
@@ -171,9 +171,79 @@ t "los dos quitan Firefox" eval 'has_line kali-mod_browser_install "quitar firef
 t "genmon antiguo recibe su .rc" grep -q '^Command=.*/genmon/cpu.sh$' "$HOME/.config/xfce4/panel/genmon-44115.rc"
 t "genmon actual no lo necesita" test ! -e "$HOME/.config/xfce4/panel/genmon-44117.rc"
 
+echo "Cambio de nombre (instalación de KaliCustom441)"
+(
+    export HOME="$SANDBOX/viejo"
+    if command -v cygpath >/dev/null; then HOME=$(cygpath -m "$HOME"); fi     # Git Bash: ruta válida también para Python
+    old="$HOME/.local/state/kalicustom441"; r="$old/backups/20260101-000000"
+    mkdir -p "$HOME/.local/bin" "$HOME/.config/"{kalicustom441,kitty,picom,eww/scripts} "$HOME/KaliCustom441" \
+        "$HOME/.local/share/"{kalicustom441/genmon,fonts/KaliCustom441} "$old/"{ledger,marks} "$r/"{files,ledger-before}
+    echo clave > "$HOME/.config/kalicustom441/weather.conf"
+    echo bin > "$HOME/.local/bin/kc441-picom"; echo conf > "$HOME/.config/kitty/kalicustom441.conf"
+    echo 'editado por mi' > "$HOME/.config/picom/picom.conf"
+    echo 'CONF="$HOME/.config/kalicustom441/weather.conf"' > "$HOME/.config/eww/scripts/weather"
+    b='# >>> kalicustom441:fin >>>
+[[ -r "$HOME/.config/kalicustom441/zshrc.zsh" ]] && source "$HOME/.config/kalicustom441/zshrc.zsh"
+# <<< kalicustom441:fin <<<'
+    printf 'mio\ncd ~/KaliCustom441\n%s\n' "$b" > "$HOME/.zshrc"; printf 'mio\n' > "$r/files/1"
+    m() { echo "$2" > "$old/marks/$(printf '%s' "$1" | sha256sum | cut -c1-32)"; }
+    m "$HOME/.config/picom/picom.conf" firma-antigua; m "$HOME/.config/kitty/kalicustom441.conf" firma-kitty
+    row() { printf '%s\t20260101-000000\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" >> "$old/ledger/$5.tsv"
+            printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$5" "$2" "$3" "$4" >> "$r/manifest.tsv"; }
+    row 1 block "$HOME/.zshrc|fin" copy zsh
+    row 2 file "$HOME/.local/bin/kc441-picom" absent picom
+    row 3 file "$HOME/.config/picom/picom.conf" absent picom
+    row 4 file "$HOME/.config/kitty/kalicustom441.conf" absent kitty
+    row 5 file "$HOME/.config/eww" absent eww
+    row 6 file "$HOME/.local/share/fonts/KaliCustom441" absent fonts
+    row 7 xfconf 'xfce4-panel|/x' "<'$HOME/.local/bin/kc441-sidebar'>" eww
+    row 8 sys /root/.config/kalicustom441 absent root-zsh
+    sed -i '/\txfconf\t/d' "$old/ledger/eww.tsv"; echo done > "$r/status"
+    NX_CONFIG="$HOME/.config/nexorasys"; NX_DATA="$HOME/.local/share/nexorasys"
+    for f in "$ROOT_DIR"/lib/{state,xfconf,migrate}.sh; do source "$f"; done
+    in_xfce_session() { return 1; }; have_xfconf() { return 1; }; fails=0 n="$HOME/.local/state/nexorasys" LOG_FILE="$SANDBOX/migra.log"
+    t "sin migrar, usa los backups antiguos" is "$STATE_DIR" "$old"
+    quiet migrate_old_name
+    t "mueve el estado" eval '[[ "$STATE_DIR" == "$n" && -f "$n/ledger/zsh.tsv" && ! -e "$old" ]]'
+    t "conserva la clave del tiempo" is "$(cat "$NX_CONFIG/weather.conf")" clave
+    t "renombra programas, kitty y fuentes" eval '[[ -f "$HOME/.local/bin/nexora-picom" && -f "$HOME/.config/kitty/nexorasys.conf" && -d "$HOME/.local/share/fonts/NexoraSys" ]]'
+    t "actualiza el bloque de .zshrc" grep -qF '"$HOME/.config/nexorasys/zshrc.zsh" ]]' "$HOME/.zshrc"
+    t "no toca las líneas del usuario" grep -qx 'cd ~/KaliCustom441' "$HOME/.zshrc"
+    t "actualiza la barra lateral" grep -q nexorasys "$HOME/.config/eww/scripts/weather"
+    t "los registros apuntan a lo nuevo" eval '! grep -v "	sys	" "$n"/ledger/*.tsv "$n"/backups/*/manifest.tsv | grep -qE "kc441|/kalicustom441|/fonts/Kali"'
+    t "las rutas de root no cambian solas" grep -q /root/.config/kalicustom441 "$n/ledger/root-zsh.tsv"
+    quiet install_file "$ROOT_DIR/Components/picom-config/picom.conf" "$HOME/.config/picom/picom.conf"
+    t "respeta lo que editó el usuario" is "$(cat "$HOME/.config/picom/picom.conf")" "editado por mi"
+    CUR_COMP=zsh; RUN_DIR=""; run_begin
+    quiet ensure_block "$HOME/.zshrc" fin fin "#" "" nuevo; run_end
+    t "el bloque no se duplica" is "$(grep -c '>>>' "$HOME/.zshrc")" 1
+    quiet uninstall_component zsh; quiet uninstall_component kitty
+    t "después se puede desinstalar" eval '[[ "$(cat "$HOME/.zshrc")" == "mio"$'"'\\n'"'"cd ~/KaliCustom441" && ! -e "$HOME/.config/kitty/nexorasys.conf" ]]'
+    v="<['$OLD_DATA/genmon/cpu.sh', 'kc441-logout.desktop']>"
+    xf_get_variant() { [[ "$2" == */items ]] && echo "$v"; }; _xf_call() { echo "$4" > "$SANDBOX/variant"; }
+    quiet _migrate_xfconf
+    t "actualiza los ajustes de XFCE" is "$(cat "$SANDBOX/variant")" "<['$NX_DATA/genmon/cpu.sh', 'nexora-logout.desktop']>"
+    exit "$fails"
+); fails=$((fails + $?))
+
+echo "APT falla la primera vez"
+(
+    fails=0 CUR_COMP=c6; RUN_DIR=""; run_begin; n=0; : > "$STUB/plan"; rm -f "$STUB/calls"
+    pkg_installed() { return 1; }; pkg_available() { return 0; }
+    eval "orig_$(declare -f _apt_install)"; _apt_install() { n=$((n + 1)); (( n > 1 )) && orig__apt_install "$@"; }
+    apt_ensure kitty >/dev/null 2>&1; rc=$?
+    t "actualiza la lista y reintenta" eval '[[ $rc == 0 && $n == 2 ]] && grep -q "^update" "$STUB/calls" && grep -q "^install .*kitty$" "$STUB/calls"'
+    n=-9; rm -f "$STUB/calls"; echo 'Remv xfce4 [1]' > "$STUB/plan"
+    t "nunca acepta quitar otros paquetes" eval '! apt_ensure kitty >/dev/null 2>&1 && ! grep -q "^install" "$STUB/calls" 2>/dev/null'
+    LOG_FILE="$SANDBOX/run.log"; echo "E: error anterior" > "$LOG_FILE"
+    out=$(run prueba bash -c 'echo "E: Could not get lock"; exit 100' 2>&1)
+    t "muestra el motivo del fallo" eval '[[ "$out" == *"E: Could not get lock"* && "$out" != *anterior* ]]'
+    exit "$fails"
+); fails=$((fails + $?))
+
 echo "Guardián (XFCE simulado)"
 bin="$HOME/.local/bin"; mkdir -p "$bin" "$HOME/.config/gtk-3.0" "$HOME/.config/autostart" "$STUB/xf"
-cp "$ROOT_DIR/templates/bin/kc441-guardian" "$bin/"
+cp "$ROOT_DIR/templates/bin/nexora-guardian" "$bin/"
 cat > "$bin/xfconf-query" <<'S'
 #!/bin/bash
 ch="" prop="" vals=() list=0
@@ -188,13 +258,13 @@ cat > "$bin/pgrep" <<'S'
 #!/bin/bash
 p="${@: -1}"; [[ " $(cat "$STUB/muertos" 2>/dev/null) " != *" $p "* ]]
 S
-for c in xfce4-panel notify-send setsid kc441-picom; do printf '#!/bin/bash\necho "%s $*" >> "$STUB/g"\n' $c > "$bin/$c"; done
+for c in xfce4-panel notify-send setsid nexora-picom; do printf '#!/bin/bash\necho "%s $*" >> "$STUB/g"\n' $c > "$bin/$c"; done
 chmod +x "$bin"/*
 x() { cat "$STUB/xf/$1"; }
 fill() { echo Everblush > "$STUB/xf/xsettings_Net_ThemeName"; echo 441 > "$STUB/xf/xfce4-panel_panels"
          echo Nordzy > "$STUB/xf/xsettings_Net_IconThemeName"; echo Everblush-xfwm > "$STUB/xf/xfwm4_general_theme"; }
-fill; css="$HOME/.config/gtk-3.0/kalicustom441.css"; echo x > "$css"
-guard() { DISPLAY=:9 KC441_WAIT=0 quiet sh "$bin/kc441-guardian" "$@"; }
+fill; css="$HOME/.config/gtk-3.0/nexorasys.css"; echo x > "$css"
+guard() { DISPLAY=:9 NEXORA_WAIT=0 quiet sh "$bin/nexora-guardian" "$@"; }
 touch "$STUB/sin-xfconf"; guard seguro; rm "$STUB/sin-xfconf"
 t "sin xfconf no activa el modo seguro" test -f "$css"
 guard seguro
@@ -205,7 +275,7 @@ guard seguro; guard normal
 t "modo normal: recupera todo" is "$(x xfce4-panel_panels) $(x xsettings_Net_ThemeName) $(x xsettings_Net_IconThemeName) $(x xfwm4_general_theme) $(cat "$css")" "441 Everblush Nordzy Everblush-xfwm x"
 guard inicio; guard inicio; guard inicio
 t "con arranques correctos no interviene" is "$(x xfce4-panel_panels)" 441
-echo 2 > "$HOME/.local/state/kalicustom441/guardian/arranques"; guard inicio
+echo 2 > "$HOME/.local/state/nexorasys/guardian/arranques"; guard inicio
 t "a la tercera sesión fallida, modo seguro" is "$(x xfce4-panel_panels)" 1
 guard normal; echo xfce4-panel > "$STUB/muertos"; guard inicio
 t "si el panel no arranca, usa el anterior" is "$(x xfce4-panel_panels)" 1

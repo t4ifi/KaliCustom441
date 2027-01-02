@@ -3,10 +3,10 @@
 
 typeset -U path PATH
 [[ -d "$HOME/.local/bin" ]] && path=("$HOME/.local/bin" $path)
-for _kc_dir in /snap/bin /usr/local/games /usr/games /usr/local/sbin /usr/sbin /sbin; do
-  [[ -d $_kc_dir ]] && path+=($_kc_dir)
+for _nx_dir in /snap/bin /usr/local/games /usr/games /usr/local/sbin /usr/sbin /sbin; do
+  [[ -d $_nx_dir ]] && path+=($_nx_dir)
 done
-unset _kc_dir
+unset _nx_dir
 
 # --- Autocompletado (Kali ya carga compinit; solo si falta) ---
 if (( ! $+functions[compdef] )); then
@@ -103,7 +103,7 @@ bindkey "^[[1;3C" forward-word
 bindkey "^[[1;3D" backward-word
 
 # Esc Esc pone o quita «sudo» (sustituye al plugin que se descargaba como root)
-function _kc_sudo() {
+function _nx_sudo() {
   [[ -z $BUFFER ]] && zle up-history
   if [[ $BUFFER == sudo\ * ]]; then
     BUFFER="${BUFFER#sudo }"
@@ -112,17 +112,17 @@ function _kc_sudo() {
   fi
   CURSOR=$#BUFFER
 }
-zle -N _kc_sudo
-bindkey '\e\e' _kc_sudo
+zle -N _nx_sudo
+bindkey '\e\e' _nx_sudo
 
 # --- Prompt ---
 if [[ -r ~/.powerlevel10k/powerlevel10k.zsh-theme ]]; then
   NEWLINE_BEFORE_PROMPT=no      # opción de Kali; p10k gestiona sus propias líneas
   # Un apagado brusco puede dejar vacío el programa que lee el estado de Git.
   # Powerlevel10k no lo detecta y falla siempre; al borrarlo, lo descarga otra vez.
-  _kc_empty=(${XDG_CACHE_HOME:-$HOME/.cache}/gitstatus/gitstatusd-*(N.L0))
-  (( $#_kc_empty )) && command rm -f -- $_kc_empty
-  unset _kc_empty
+  _nx_empty=(${XDG_CACHE_HOME:-$HOME/.cache}/gitstatus/gitstatusd-*(N.L0))
+  (( $#_nx_empty )) && command rm -f -- $_nx_empty
+  unset _nx_empty
   source ~/.powerlevel10k/powerlevel10k.zsh-theme
   [[ -f ~/.p10k.zsh ]] && source ~/.p10k.zsh
   typeset -g POWERLEVEL9K_INSTANT_PROMPT=quiet

@@ -28,7 +28,7 @@ mod_zsh_install() {
         fi
     fi
     install_file "$ROOT_DIR/Config/zsh/p10k.zsh" "$HOME/.p10k.zsh"
-    install_file "$ROOT_DIR/templates/zsh/kalicustom441.zsh" "$KC_CONFIG/zshrc.zsh"
+    install_file "$ROOT_DIR/templates/zsh/nexorasys.zsh" "$NX_CONFIG/zshrc.zsh"
 
     # El instalador antiguo reemplazaba .zshrc entero: con nuestros bloques encima
     # se cargaría todo dos veces. Se parte de la plantilla de Kali, con backup.
@@ -46,19 +46,19 @@ mod_zsh_install() {
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi'
     ensure_block "$rc" fin fin "#" "" \
-'[[ -r "$HOME/.config/kalicustom441/zshrc.zsh" ]] && source "$HOME/.config/kalicustom441/zshrc.zsh"'
+'[[ -r "$HOME/.config/nexorasys/zshrc.zsh" ]] && source "$HOME/.config/nexorasys/zshrc.zsh"'
     if [[ "$(getent passwd "$UID" | cut -d: -f7)" != */zsh ]]; then
         info "Tu shell no es zsh. Para cambiarla: chsh -s $(command -v zsh || echo /usr/bin/zsh)"
     fi
 }
-mod_zsh_verify() { zsh -n "$HOME/.zshrc" && zsh -n "$KC_CONFIG/zshrc.zsh"; }
+mod_zsh_verify() { zsh -n "$HOME/.zshrc" && zsh -n "$NX_CONFIG/zshrc.zsh"; }
 
 register kitty default "Terminal Kitty"
 mod_kitty_install() {
     apt_ensure kitty
     install_file "$ROOT_DIR/Config/kitty/color.ini" "$HOME/.config/kitty/color.ini"
-    install_file "$ROOT_DIR/Config/kitty/kitty.conf" "$HOME/.config/kitty/kalicustom441.conf"
-    ensure_block "$HOME/.config/kitty/kitty.conf" kitty fin "#" "" "include kalicustom441.conf"
+    install_file "$ROOT_DIR/Config/kitty/kitty.conf" "$HOME/.config/kitty/nexorasys.conf"
+    ensure_block "$HOME/.config/kitty/kitty.conf" kitty fin "#" "" "include nexorasys.conf"
 }
 
 register rofi default "Lanzador Rofi con tema Nord"

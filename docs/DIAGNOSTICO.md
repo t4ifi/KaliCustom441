@@ -14,7 +14,7 @@ Los problemas se han identificado leyendo el código y consultando las fuentes a
 | 4 | Whisker Menu actual guarda también en xfconf | Icono y opciones sin garantía de aplicarse | Ajustes escritos en xfconf |
 | 5 | Rutas `/home/kali/...` en panel, menú, fondos, capturas y neofetch | Nada de eso funciona con otro usuario | Rutas calculadas al instalar |
 | 6 | Posición del panel fija para 1920x1080 y perfiles de monitores ajenos (`LVDS-1`, `HDMI-1`, `VGA-1-2`) | Panel descolocado | Se usa el monitor principal real; `displays.xml` no se instala |
-| 7 | `xfwm4.xml` apagaba el compositor de XFCE y Picom no se añadía al inicio | Escritorio sin compositor | `kc441-picom` arranca al entrar y, si falla, reactiva el de XFCE |
+| 7 | `xfwm4.xml` apagaba el compositor de XFCE y Picom no se añadía al inicio | Escritorio sin compositor | `nexora-picom` arranca al entrar y, si falla, reactiva el de XFCE |
 | 8 | `pkill xfconfd` mientras se copiaban sus archivos | xfconfd puede sobrescribir lo copiado | No se copian XML ni se mata xfconfd |
 | 9 | `Mayúscula+S` y `Mayúscula+L` como atajos globales | No se puede escribir «S»; escribir «L» bloquea la pantalla | `Super+S` y `Super+L` |
 | 10 | `.profile` ejecutaba `. ~/.cargo/env` sin comprobar si existe | En `sh`, un archivo ausente aborta el script: puede impedir iniciar sesión | `.profile` no se toca, y se repara el antiguo |

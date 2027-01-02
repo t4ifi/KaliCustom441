@@ -5,7 +5,7 @@ import pathlib
 import sys
 
 sys.dont_write_bytecode = True
-path = pathlib.Path(__file__).resolve().parent.parent / "scripts" / "kc441-atajos"
+path = pathlib.Path(__file__).resolve().parent.parent / "scripts" / "nexora-atajos"
 loader = importlib.machinery.SourceFileLoader("atajos", str(path))
 a = importlib.util.module_from_spec(importlib.util.spec_from_loader("atajos", loader))
 loader.exec_module(a)
@@ -32,7 +32,7 @@ class FakeXfconf:
 def new():
     fake = FakeXfconf({
         C + "override": "true", "/commands/default/<Super>z": "no",
-        C + "<Super>Return": "kitty", C + "<Super>space": a.BIN + "kc441-atajos",
+        C + "<Super>Return": "kitty", C + "<Super>space": a.BIN + "nexora-atajos",
         C + "<Primary><Alt>t": "exo-open --launch TerminalEmulator",
         W + "<Super>q": "close_window_key", W + "<Alt><Shift>Tab": "cycle_reverse_windows_key",
         W + "<Super>1": "workspace_1_key", W + "Left": "left_key", W + "override": "true"})

@@ -21,7 +21,7 @@ mod_xfwm4_install() {
     short_workspace_names
     # XFCE hace sonar el altavoz interno al cerrar sesión. Kali ya lo apaga.
     if [[ ! -f /etc/xdg/autostart/xfce-disable-motherboard-beep.desktop ]]; then
-        install_file "$ROOT_DIR/templates/autostart/kc441-sin-pitido.desktop" "$HOME/.config/autostart/kc441-sin-pitido.desktop"
+        install_file "$ROOT_DIR/templates/autostart/nexora-sin-pitido.desktop" "$HOME/.config/autostart/nexora-sin-pitido.desktop"
         if ! is_dry && in_xfce_session; then xset b off >> "$LOG_FILE" 2>&1 || true; fi
     fi
 }
@@ -48,18 +48,19 @@ mod_picom_install() {
     apt_ensure picom
     need_xfconf
     install_file "$ROOT_DIR/Components/picom-config/picom.conf" "$HOME/.config/picom/picom.conf"
-    install_file "$ROOT_DIR/templates/bin/kc441-picom" "$HOME/.local/bin/kc441-picom" 755
-    render_file "$ROOT_DIR/templates/autostart/kc441-picom.desktop" "$HOME/.config/autostart/kc441-picom.desktop"
+    install_file "$ROOT_DIR/templates/bin/nexora-picom" "$HOME/.local/bin/nexora-picom" 755
+    render_file "$ROOT_DIR/templates/autostart/nexora-picom.desktop" "$HOME/.config/autostart/nexora-picom.desktop"
     # Dos compositores a la vez corrompen la pantalla: se apaga el de xfwm4
     xf_set xfwm4 /general/use_compositing bool false
     if is_dry; then return 0; fi
     if in_xfce_session; then
-        "$HOME/.local/bin/kc441-picom" restart 9>&- >> "$LOG_FILE" 2>&1 ||
+        "$HOME/.local/bin/nexora-picom" restart 9>&- >> "$LOG_FILE" 2>&1 ||
             warn "Picom no arrancó; queda activo el compositor de XFCE"
     fi
 }
 mod_picom_before_undo() {
-    [[ -x "$HOME/.local/bin/kc441-picom" ]] && "$HOME/.local/bin/kc441-picom" stop >/dev/null 2>&1
+    local b; b=$(own_bin picom)
+    [[ -x "$b" ]] && "$b" stop >/dev/null 2>&1
     return 0
 }
 
@@ -124,9 +125,9 @@ mod_eww_install() {
     fi
     install_tree "$ROOT_DIR/Components/eww" "$HOME/.config/eww"
     if ! is_dry; then find "$HOME/.config/eww/scripts" -type f -exec chmod 755 {} +; fi
-    install_file "$ROOT_DIR/templates/bin/kc441-sidebar" "$HOME/.local/bin/kc441-sidebar" 755
+    install_file "$ROOT_DIR/templates/bin/nexora-sidebar" "$HOME/.local/bin/nexora-sidebar" 755
     # Ajustes personales (clave y ciudad): solo se crean si no existen
-    [[ -e "$KC_CONFIG/weather.conf" ]] || install_file "$ROOT_DIR/templates/weather.conf" "$KC_CONFIG/weather.conf" 600
+    [[ -e "$NX_CONFIG/weather.conf" ]] || install_file "$ROOT_DIR/templates/weather.conf" "$NX_CONFIG/weather.conf" 600
 }
 mod_eww_verify() { [[ -x "$HOME/.local/bin/eww" ]] || has eww; }
 mod_eww_before_undo() {
@@ -151,12 +152,12 @@ mod_panel_install() {
     apt_ensure xfce4-docklike-plugin xfce4-whiskermenu-plugin xfce4-genmon-plugin
     apt_ensure --optional xfce4-pulseaudio-plugin xfce4-power-manager-plugins x11-xserver-utils
 
-    install_tree "$ROOT_DIR/Components/home-config/.assets" "$KC_DATA/assets"
-    install_tree "$ROOT_DIR/Components/xfce4-panel/genmon" "$KC_DATA/genmon"
-    if ! is_dry; then find "$KC_DATA/genmon" -type f -exec chmod 755 {} +; fi
+    install_tree "$ROOT_DIR/Components/home-config/.assets" "$NX_DATA/assets"
+    install_tree "$ROOT_DIR/Components/xfce4-panel/genmon" "$NX_DATA/genmon"
+    if ! is_dry; then find "$NX_DATA/genmon" -type f -exec chmod 755 {} +; fi
     # Los medidores dibujan sus iconos con esta fuente
     if [[ "$(fc-list : family 2>/dev/null)" != *feather* ]]; then
-        install_file "$ROOT_DIR/Components/fonts/feather.ttf" "$HOME/.local/share/fonts/KaliCustom441-panel/feather.ttf"
+        install_file "$ROOT_DIR/Components/fonts/feather.ttf" "$HOME/.local/share/fonts/NexoraSys-panel/feather.ttf"
         run "Actualizar la caché de fuentes" fc-cache -f "$HOME/.local/share/fonts"
     fi
 
@@ -168,7 +169,7 @@ mod_panel_install() {
 
     install_file "$ROOT_DIR/Components/xfce4-panel/docklike.rc" "$d/docklike-44103.rc"
     render_file "$ROOT_DIR/Components/xfce4-panel/logout.desktop" \
-        "$d/launcher-44101/kc441-logout.desktop"
+        "$d/launcher-44101/nexora-logout.desktop"
 
     # Posición según el monitor principal real (el original era fijo para 1080p)
     geo=$(xrandr --query 2>/dev/null | awk '
@@ -207,14 +208,14 @@ mod_panel_install() {
     xf_set $c /plugins/plugin-44106/symbolic-icons bool true
     xf_set $c /plugins/plugin-44106/show-frame bool false
     xf_set $c /plugins/plugin-44109/enable-keyboard-shortcuts bool true
-    xf_set_array $c /plugins/plugin-44101/items string kc441-logout.desktop
+    xf_set_array $c /plugins/plugin-44101/items string nexora-logout.desktop
 
     # genmon y Whisker Menu actuales guardan sus ajustes en xfconf, no en .rc
     genmon_plugin 44115 cpu.sh 2000
     genmon_plugin 44116 datetime.sh 1000
     genmon_plugin 44117 mem.sh 2000
 
-    xf_set $c $wm/button-icon string "$KC_DATA/assets/icons/shield.svg"
+    xf_set $c $wm/button-icon string "$NX_DATA/assets/icons/shield.svg"
     xf_set $c $wm/show-button-title bool false
     xf_set $c $wm/show-button-icon bool true
     xf_set $c $wm/launcher-show-description bool false
@@ -291,7 +292,7 @@ panel_plugin() {
 }
 genmon_plugin() {
     local b="/plugins/plugin-$1" ver tmp
-    xf_set xfce4-panel "$b/command" string "$KC_DATA/genmon/$2"
+    xf_set xfce4-panel "$b/command" string "$NX_DATA/genmon/$2"
     xf_set xfce4-panel "$b/use-label" bool false
     xf_set xfce4-panel "$b/update-period" int "$3"
     xf_set xfce4-panel "$b/enable-single-row" bool true
@@ -300,7 +301,7 @@ genmon_plugin() {
     ver=$(pkg_version xfce4-genmon-plugin)
     if [[ -n "$ver" ]] && dpkg --compare-versions "$ver" lt 4.2; then
         tmp=$(mktemp)
-        printf 'Command=%s\nUseLabel=0\nText=\nUpdatePeriod=%s\nFont=Roboto 10\n' "$KC_DATA/genmon/$2" "$3" > "$tmp"
+        printf 'Command=%s\nUseLabel=0\nText=\nUpdatePeriod=%s\nFont=Roboto 10\n' "$NX_DATA/genmon/$2" "$3" > "$tmp"
         install_file "$tmp" "$HOME/.config/xfce4/panel/genmon-$1.rc"
         rm -f "$tmp"
     fi
@@ -319,8 +320,8 @@ mod_shortcuts_install() {
     local b="$HOME/.local/bin" n ch=xfce4-keyboard-shortcuts created=0 rofi="rofi -show drun -theme nord"
     need_xfconf
     apt_ensure python3-gi gir1.2-gtk-3.0
-    install_file "$ROOT_DIR/scripts/kc441-atajos" "$b/kc441-atajos" 755
-    render_file "$ROOT_DIR/templates/applications/kc441-atajos.desktop" "$HOME/.local/share/applications/kc441-atajos.desktop"
+    install_file "$ROOT_DIR/scripts/nexora-atajos" "$b/nexora-atajos" 755
+    render_file "$ROOT_DIR/templates/applications/nexora-atajos.desktop" "$HOME/.local/share/applications/nexora-atajos.desktop"
     # Sin «override», XFCE ignora la rama custom y la recrea al iniciar sesión
     if ! is_dry && [[ "$(xf_get $ch /commands/custom/override)" != true ]]; then
         warn "XFCE aún no ha creado tus atajos; cierra y abre sesión y repite: --only shortcuts"
@@ -333,13 +334,13 @@ mod_shortcuts_install() {
     if [[ "$(xf_get $ch '/commands/custom/<Super>space')" == "$rofi" ]]; then
         xf_reset $ch '/commands/custom/<Super>space'
     fi
-    if (( ! created )) || ! command_bound "$b/kc441-atajos"; then bind_key commands "<Super>space" "$b/kc441-atajos"; fi
+    if (( ! created )) || ! command_bound "$b/nexora-atajos"; then bind_key commands "<Super>space" "$b/nexora-atajos"; fi
     if (( ! created )) || ! command_bound "$rofi"; then bind_key commands "<Super>a" "$rofi"; fi
     if (( created )); then info "Conservo tus atajos (--force vuelve a crear los del proyecto)"; return 0; fi
 
     bind_key commands "<Super>Return" kitty
-    bind_key commands "<Super>s" "$b/kc441-sidebar"
-    bind_key commands "<Super>c" "$b/kc441-picom toggle"
+    bind_key commands "<Super>s" "$b/nexora-sidebar"
+    bind_key commands "<Super>c" "$b/nexora-picom toggle"
     bind_key commands "<Super>l" xflock4
     bind_key commands "<Primary><Alt>p" "xfce4-display-settings --minimal"
     bind_key commands "<Primary><Alt>x" xkill
@@ -379,11 +380,12 @@ bind_key() {
 register guardian default "Guardián: repara el escritorio al entrar y ofrece un modo seguro"
 mod_guardian_install() {
     apt_ensure libnotify-bin
-    install_file "$ROOT_DIR/templates/bin/kc441-guardian" "$HOME/.local/bin/kc441-guardian" 755
-    render_file "$ROOT_DIR/templates/autostart/kc441-guardian.desktop" "$HOME/.config/autostart/kc441-guardian.desktop"
+    install_file "$ROOT_DIR/templates/bin/nexora-guardian" "$HOME/.local/bin/nexora-guardian" 755
+    render_file "$ROOT_DIR/templates/autostart/nexora-guardian.desktop" "$HOME/.config/autostart/nexora-guardian.desktop"
 }
 mod_guardian_before_undo() {
     # Sin él no se podría salir del modo seguro
-    [[ -x "$HOME/.local/bin/kc441-guardian" ]] && "$HOME/.local/bin/kc441-guardian" normal >> "$LOG_FILE" 2>&1
+    local b; b=$(own_bin guardian)
+    [[ -x "$b" ]] && "$b" normal >> "$LOG_FILE" 2>&1
     return 0
 }

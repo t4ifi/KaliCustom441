@@ -35,7 +35,7 @@ El mismo `install.sh` sirve para Kali y Debian. Detecta el sistema y cambia solo
 
   ```bash
   ./install.sh --uninstall lock,eww
-  rm -rf ~/.cache/kalicustom441/src/eww
+  rm -rf ~/.cache/nexorasys/src/eww
   ./install.sh --only lock,eww
   ```
 

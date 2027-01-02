@@ -21,7 +21,7 @@ bash tests/sandbox-test.sh
 ./install.sh --dry-run
 ```
 
-Las dos pruebas deben terminar en `RESULTADO: correcto`. Después del `--dry-run`, `~/.local/state/kalicustom441` no debe existir.
+Las dos pruebas deben terminar en `RESULTADO: correcto`. Después del `--dry-run`, `~/.local/state/nexorasys` no debe existir.
 
 **2. Algo pequeño, ida y vuelta**
 
@@ -56,7 +56,7 @@ La segunda vez no debe duplicar nada ni cambiar el escritorio. Cierra sesión, e
 - [ ] `Super+Enter`, `Super+A`, `Super+S`, `Super+C` y `Super+L` funcionan.
 - [ ] `Super+Espacio` abre el editor de atajos y, pulsado otra vez, lo cierra.
 - [ ] En el editor, cambiar Terminal a `Super+T` avisa del conflicto, funciona al momento y «Deshacer» lo revierte.
-- [ ] `kc441-guardian seguro` muestra el panel de Kali y `kc441-guardian normal` recupera el entorno.
+- [ ] `nexora-guardian seguro` muestra el panel de Kali y `nexora-guardian normal` recupera el entorno.
 - [ ] La pantalla se bloquea **y se desbloquea** con tu contraseña.
 - [ ] `pgrep -c picom` devuelve 1.
 - [ ] `find ~ -xdev -user root` no muestra archivos de la instalación.
@@ -70,7 +70,7 @@ La segunda vez no debe duplicar nada ni cambiar el escritorio. Cierra sesión, e
 
 ```bash
 ./install.sh --uninstall eww
-rm -rf ~/.cache/kalicustom441/src/eww
+rm -rf ~/.cache/nexorasys/src/eww
 ./install.sh --only eww             # pulsa Ctrl+C mientras compila
 ./install.sh --restore original
 ```
@@ -79,4 +79,4 @@ Tras `Ctrl+C` el escritorio debe seguir funcionando. Tras restaurar, debe quedar
 
 ## Si algo falla
 
-Envía el último archivo de `~/.local/state/kalicustom441/logs/` y di en qué paso ocurrió. Con `./install.sh --restore latest` o la instantánea vuelves atrás.
+Envía el último archivo de `~/.local/state/nexorasys/logs/` y di en qué paso ocurrió. Con `./install.sh --restore latest` o la instantánea vuelves atrás.

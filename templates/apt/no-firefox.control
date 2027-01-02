@@ -1,10 +1,12 @@
-Package: kalicustom441-no-firefox
+Package: nexorasys-no-firefox
 Version: 1.0
 Architecture: all
-Maintainer: NexoraSys <kalicustom441@localhost>
+Maintainer: NexoraSys <nexorasys@localhost>
 Section: metapackages
 Priority: optional
 Provides: firefox-esr, firefox
+Conflicts: kalicustom441-no-firefox
+Replaces: kalicustom441-no-firefox
 Description: Paquete vacío que permite quitar Firefox sin quitar el escritorio
  kali-desktop-core depende de Firefox. Este paquete satisface esa dependencia
  para que APT no elimine los metapaquetes de Kali al desinstalarlo.

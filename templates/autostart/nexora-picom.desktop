@@ -2,7 +2,7 @@
 Type=Application
 Name=Picom (NexoraSys)
 Comment=Compositor con vuelta automática al de XFCE si falla
-Exec=@HOME@/.local/bin/kc441-picom start
+Exec=@HOME@/.local/bin/nexora-picom start
 OnlyShowIn=XFCE;
 Terminal=false
 StartupNotify=false

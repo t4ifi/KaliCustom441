@@ -86,8 +86,8 @@ CATALOG = [
     ("commands", "rofi -show drun -theme nord", "Buscar aplicaciones", APPS),
     ("commands", "exo-open --launch WebBrowser", "Navegador", APPS),
     ("commands", "exo-open --launch FileManager", "Archivos", APPS),
-    ("commands", BIN + "kc441-sidebar", "Barra lateral", APPS),
-    ("commands", BIN + "kc441-atajos", "Editor de atajos", APPS),
+    ("commands", BIN + "nexora-sidebar", "Barra lateral", APPS),
+    ("commands", BIN + "nexora-atajos", "Editor de atajos", APPS),
     ("xfwm4", "close_window_key", "Cerrar ventana", WINDOWS),
     ("xfwm4", "maximize_window_key", "Maximizar", WINDOWS),
     ("xfwm4", "hide_window_key", "Minimizar", WINDOWS),
@@ -102,7 +102,7 @@ CATALOG = [
     ("commands", "xfce4-session-logout", "Cerrar sesión", SYSTEM),
     ("commands", "xfce4-screenshooter", "Captura de pantalla", SYSTEM),
     ("commands", "xfce4-taskmanager", "Administrador de tareas", SYSTEM),
-    ("commands", BIN + "kc441-picom toggle", "Activar o desactivar efectos", SYSTEM),
+    ("commands", BIN + "nexora-picom toggle", "Activar o desactivar efectos", SYSTEM),
 ]
 
 # Nombres de otras acciones: solo se muestran si tienen un atajo
@@ -274,45 +274,45 @@ class Store:
 # --- Interfaz ---------------------------------------------------------------
 
 CSS = b"""
-window.kc441 { background-color: #181f21; color: #dadada; font-family: Roboto; font-size: 14px; }
-window.kc441 label { color: inherit; }
-window.kc441 .title { font-size: 21px; font-weight: 500; }
-window.kc441 .dim { color: #7c8788; font-size: 12px; }
-window.kc441 .section { color: #67b0e8; font-size: 12px; font-weight: 500; margin: 16px 6px 6px 6px; }
-window.kc441 scrolledwindow, window.kc441 viewport, window.kc441 list { background: transparent; border: none; }
+window.nexora { background-color: #181f21; color: #dadada; font-family: Roboto; font-size: 14px; }
+window.nexora label { color: inherit; }
+window.nexora .title { font-size: 21px; font-weight: 500; }
+window.nexora .dim { color: #7c8788; font-size: 12px; }
+window.nexora .section { color: #67b0e8; font-size: 12px; font-weight: 500; margin: 16px 6px 6px 6px; }
+window.nexora scrolledwindow, window.nexora viewport, window.nexora list { background: transparent; border: none; }
 
-window.kc441 entry {
+window.nexora entry {
     background: #21282a; color: #dadada; border: 1px solid #21282a; border-radius: 3px;
     box-shadow: none; padding: 9px 12px; caret-color: #67b0e8; min-height: 20px;
 }
-window.kc441 entry:focus { border-color: #67b0e8; }
+window.nexora entry:focus { border-color: #67b0e8; }
 
-window.kc441 button {
+window.nexora button {
     background: transparent; border: none; box-shadow: none; text-shadow: none; outline-style: none;
     color: #dadada; border-radius: 3px; padding: 7px 12px; transition: background-color 120ms;
 }
-window.kc441 button:hover { background-color: #2c3335; }
-window.kc441 button:focus { background-color: #21282a; }
-window.kc441 button.icon { font-family: feather; font-size: 17px; padding: 7px 9px; color: #b3b9b8; }
-window.kc441 button.row { padding: 9px 10px; }
-window.kc441 button.row:focus { background-color: #21282a; }
-window.kc441 button.recording, window.kc441 button.recording:hover { background-color: #22303a; }
-window.kc441 button.accent { background-color: #67b0e8; color: #181f21; }
-window.kc441 button.accent:hover { background-color: #86c1ee; }
-window.kc441 button.accent:disabled { background-color: #2c3335; color: #7c8788; }
+window.nexora button:hover { background-color: #2c3335; }
+window.nexora button:focus { background-color: #21282a; }
+window.nexora button.icon { font-family: feather; font-size: 17px; padding: 7px 9px; color: #b3b9b8; }
+window.nexora button.row { padding: 9px 10px; }
+window.nexora button.row:focus { background-color: #21282a; }
+window.nexora button.recording, window.nexora button.recording:hover { background-color: #22303a; }
+window.nexora button.accent { background-color: #67b0e8; color: #181f21; }
+window.nexora button.accent:hover { background-color: #86c1ee; }
+window.nexora button.accent:disabled { background-color: #2c3335; color: #7c8788; }
 
-window.kc441 .cap {
+window.nexora .cap {
     background-color: #2c3335; color: #dadada; border-radius: 3px; border-bottom: 2px solid #11171a;
     padding: 3px 9px; font-size: 12px; font-weight: 500;
 }
-window.kc441 .listening { color: #67b0e8; font-size: 12px; }
-window.kc441 .footer { background-color: #21282a; padding: 8px 10px 8px 16px; min-height: 34px; }
-window.kc441 .footer.ok label.message { color: #8ccf7e; }
-window.kc441 .footer.warn label.message { color: #e5c76b; }
-window.kc441 .footer.error label.message { color: #e06e6e; }
-window.kc441 .form { background-color: #21282a; border-radius: 3px; padding: 12px; }
-window.kc441 .form entry { background: #181f21; border-color: #181f21; }
-window.kc441 .form entry:focus { border-color: #67b0e8; }
+window.nexora .listening { color: #67b0e8; font-size: 12px; }
+window.nexora .footer { background-color: #21282a; padding: 8px 10px 8px 16px; min-height: 34px; }
+window.nexora .footer.ok label.message { color: #8ccf7e; }
+window.nexora .footer.warn label.message { color: #e5c76b; }
+window.nexora .footer.error label.message { color: #e06e6e; }
+window.nexora .form { background-color: #21282a; border-radius: 3px; padding: 12px; }
+window.nexora .form entry { background: #181f21; border-color: #181f21; }
+window.nexora .form entry:focus { border-color: #67b0e8; }
 """
 ICON_PLUS, ICON_CLOSE = "\ue9bc", "\uea11"
 HINT = "Pulsa una fila para cambiar su atajo"
@@ -331,7 +331,7 @@ class Editor:
         self.lone_super = False
         self.undo = None
         self.win = None
-        self.app = Gtk.Application(application_id="io.github.kalicustom441.Atajos",
+        self.app = Gtk.Application(application_id="io.github.nexorasys.Atajos",
                                    flags=Gio.ApplicationFlags.FLAGS_NONE)
         self.app.connect("activate", self.on_activate)
 
@@ -349,7 +349,7 @@ class Editor:
     # Construcción
 
     def build(self):
-        win = self.win = add_class(Gtk.ApplicationWindow(application=self.app, title="Atajos de teclado"), "kc441")
+        win = self.win = add_class(Gtk.ApplicationWindow(application=self.app, title="Atajos de teclado"), "nexora")
         win.set_default_size(560, 660)
         win.set_decorated(False)
         win.set_position(Gtk.WindowPosition.CENTER)
@@ -639,7 +639,7 @@ class Editor:
 def main():
     if Gtk is None:
         sys.exit("Faltan los paquetes python3-gi y gir1.2-gtk-3.0")
-    GLib.set_prgname("kc441-atajos")
+    GLib.set_prgname("nexora-atajos")
     if not Gtk.init_check(sys.argv)[0]:
         sys.exit("No hay una sesión gráfica")
     return Editor().app.run(None)

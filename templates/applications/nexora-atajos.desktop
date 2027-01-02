@@ -2,7 +2,7 @@
 Type=Application
 Name=Atajos
 Comment=Cambia los atajos de teclado del escritorio
-Exec=@HOME@/.local/bin/kc441-atajos
+Exec=@HOME@/.local/bin/nexora-atajos
 Icon=preferences-desktop-keyboard-shortcuts
 Categories=Settings;DesktopSettings;
 Keywords=teclado;shortcuts;teclas;

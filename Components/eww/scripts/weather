@@ -8,12 +8,12 @@
 # Documentation of Icons to use for weather
 # https://erikflowers.github.io/weather-icons/api-list.html
 
-CONF="$HOME/.config/kalicustom441/weather.conf"
-CACHE="${XDG_RUNTIME_DIR:-/tmp}/kc441-weather-$(id -u)"
+CONF="$HOME/.config/nexorasys/weather.conf"
+CACHE="${XDG_RUNTIME_DIR:-/tmp}/nexora-weather-$(id -u)"
 
 updateweather() {
 mkdir -p "$CACHE" || exit 0
-# Clave y ciudad: ~/.config/kalicustom441/weather.conf
+# Clave y ciudad: ~/.config/nexorasys/weather.conf
 KEY="" ID="" UNIT="metric"
 [ -r "$CONF" ] && . "$CONF"
 [ -n "$KEY" ] && [ -n "$ID" ] || exit 0

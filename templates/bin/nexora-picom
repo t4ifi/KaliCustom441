@@ -1,10 +1,10 @@
 #!/bin/sh
 # Arranca, para o alterna Picom sin dejar nunca el escritorio sin compositor ni
 # con dos a la vez. Si Picom no aguanta, vuelve el compositor de xfwm4.
-# Uso: kc441-picom start|stop|restart|toggle
+# Uso: nexora-picom start|stop|restart|toggle
 
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/picom/picom.conf"
-LOG="${XDG_RUNTIME_DIR:-/tmp}/kc441-picom.$(id -u).log"
+LOG="${XDG_RUNTIME_DIR:-/tmp}/nexora-picom.$(id -u).log"
 # Ruta fija: un picom antiguo en /usr/local/bin taparía al del sistema
 PICOM=/usr/bin/picom
 [ -x "$PICOM" ] || PICOM=$(command -v picom)
@@ -20,8 +20,8 @@ start() {
     running && return 0
     if [ -z "$PICOM" ] || [ -z "$DISPLAY" ]; then xfwm_compositor true; return 1; fi
     sleep 1
-    # En modo seguro (kc441-guardian) manda el compositor de XFCE
-    if [ -e "${XDG_STATE_HOME:-$HOME/.local/state}/kalicustom441/guardian/modo-seguro" ]; then
+    # En modo seguro (nexora-guardian) manda el compositor de XFCE
+    if [ -e "${XDG_STATE_HOME:-$HOME/.local/state}/nexorasys/guardian/modo-seguro" ]; then
         xfwm_compositor true; return 0
     fi
     xfwm_compositor false

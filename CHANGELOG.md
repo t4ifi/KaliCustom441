@@ -2,6 +2,16 @@
 
 Todos los cambios notables en este proyecto serán documentados aquí.
 
+## [4.0.0] - 2027-01-02
+
+### Cambiado
+- Todo usa ya el nombre NexoraSys: los comandos pasan de `kc441-…` a `nexora-…` y las carpetas de `kalicustom441` a `nexorasys`. `./install.sh` actualiza las instalaciones anteriores y conserva backups, atajos y archivos editados.
+
+### Corregido
+- Si APT está ocupado (por ejemplo, con las actualizaciones automáticas), el instalador espera hasta 5 minutos en lugar de fallar.
+- Si una descarga falla, actualiza la lista de paquetes y lo intenta otra vez.
+- Los errores muestran su motivo en pantalla, y el resumen indica cómo reintentar solo lo que falló.
+
 ## [3.4.1] - 2027-01-01
 
 ### Corregido

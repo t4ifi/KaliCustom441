@@ -37,13 +37,17 @@ confirm() {
 # run "descripción" comando args...
 # Ejecuta sin eval, con la salida al log. Devuelve el código real del comando.
 run() {
-    local desc="$1" rc=0; shift
+    local desc="$1" rc=0 from why; shift
     if is_dry; then sim "$desc: $*"; return 0; fi
     info "$desc..."
     log "CMD   $*"
+    from=$(wc -c < "$LOG_FILE" 2>/dev/null) || from=0
     "$@" >> "$LOG_FILE" 2>&1 < /dev/null || rc=$?
     if (( rc != 0 )); then
         error "$desc falló (código $rc). Detalles: $LOG_FILE"
+        # El motivo, a la vista: «E:» es de APT y «Err:» una descarga fallida
+        why=$(tail -c "+$((from + 1))" "$LOG_FILE" 2>/dev/null | grep -aE '^(E:|Err:|dpkg: error|error:|fatal:)' | tail -n 3) || why=""
+        if [[ -n "$why" ]]; then printf '      %s\n' "${why//$'\n'/$'\n'      }" >&2; fi
         return "$rc"
     fi
 }

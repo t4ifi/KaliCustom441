@@ -4,8 +4,8 @@
 register fonts default "Fuentes Hack, JetBrainsMono, Roboto, Rubik, Cousine, Iosevka y feather"
 mod_fonts_install() {
     local dir="$HOME/.local/share/fonts"
-    install_tree "$ROOT_DIR/Components/fonts" "$dir/KaliCustom441"
-    install_tree "$ROOT_DIR/Components/fonts-hack" "$dir/KaliCustom441-Hack"
+    install_tree "$ROOT_DIR/Components/fonts" "$dir/NexoraSys"
+    install_tree "$ROOT_DIR/Components/fonts-hack" "$dir/NexoraSys-Hack"
     apt_ensure fontconfig
     run "Actualizar la caché de fuentes" fc-cache -f "$dir"
     need_xfconf
@@ -17,9 +17,9 @@ mod_fonts_verify() { [[ "$(fc-list : family)" == *"Hack Nerd Font Mono"* ]] || {
 register gtk-theme default "Tema GTK Everblush y estilos del panel"
 mod_gtk_theme_install() {
     install_tree "$ROOT_DIR/Components/GTK-XFWM-Everblush-Theme/Everblush" "$HOME/.themes/Everblush"
-    install_file "$ROOT_DIR/Components/gtk-3.0/gtk.css" "$HOME/.config/gtk-3.0/kalicustom441.css"
+    install_file "$ROOT_DIR/Components/gtk-3.0/gtk.css" "$HOME/.config/gtk-3.0/nexorasys.css"
     # @import debe ir al principio de la hoja de estilos
-    ensure_block "$HOME/.config/gtk-3.0/gtk.css" css inicio "/*" " */" '@import url("kalicustom441.css");'
+    ensure_block "$HOME/.config/gtk-3.0/gtk.css" css inicio "/*" " */" '@import url("nexorasys.css");'
     ensure_block "$HOME/.Xresources" colores fin "!" "" "$(sed 's/\r$//' "$ROOT_DIR/Components/home-config/.Xresources")"
     need_xfconf
     xf_set xsettings /Net/ThemeName string Everblush

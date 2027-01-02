@@ -8,7 +8,7 @@ command -v eww >/dev/null 2>&1 || {
 dir="${XDG_CONFIG_HOME:-$HOME/.config}/eww"
 eww -c "$dir" open --toggle sidebar || exit 1
 # El tiempo se actualiza aparte para no retrasar la apertura
-cache="${XDG_RUNTIME_DIR:-/tmp}/kc441-weather-$(id -u)/temp"
+cache="${XDG_RUNTIME_DIR:-/tmp}/nexora-weather-$(id -u)/temp"
 if [ -z "$(find "$cache" -mmin -60 2>/dev/null)" ]; then
     "$dir/scripts/weather_reload" >/dev/null 2>&1 &
 fi

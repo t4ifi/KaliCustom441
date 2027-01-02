@@ -9,8 +9,8 @@ set -uo pipefail
 umask 022
 
 ROOT_DIR="$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")" && pwd)" || exit 1
-KC_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/kalicustom441"
-KC_DATA="${XDG_DATA_HOME:-$HOME/.local/share}/kalicustom441"
+NX_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/nexorasys"
+NX_DATA="${XDG_DATA_HOME:-$HOME/.local/share}/nexorasys"
 
 DRY_RUN=0 ASSUME_YES=0 NO_ROOT=0 FORCE=0 FORCE_SHORTCUTS=0 KEEP_PANELS=0
 ACTION=install ONLY="" SKIP="" WITH_OPTIONAL=0 RESTORE_ID="" UNINSTALL="" INTERRUPTED=0
@@ -20,7 +20,7 @@ COMPONENTS=()
 declare -A COMP_MODE COMP_DESC
 register() { COMPONENTS+=("$1"); COMP_MODE[$1]="$2"; COMP_DESC[$1]="$3"; }
 
-for _f in "$ROOT_DIR"/lib/{common,system,state,xfconf,packages}.sh "$ROOT_DIR"/modules/*.sh; do
+for _f in "$ROOT_DIR"/lib/{common,system,state,xfconf,packages,migrate}.sh "$ROOT_DIR"/modules/*.sh; do
     # shellcheck source=/dev/null
     source "$_f" || { echo "No se pudo cargar $_f" >&2; exit 1; }
 done
@@ -159,11 +159,12 @@ cmd_install() {
 
     title "Plan"
     for c in "${SELECTED[@]}"; do printf '  - %-15s %s\n' "$c" "${COMP_DESC[$c]}"; done
-    if is_dry; then info "Simulación: no se modificará nada"
+    if is_dry; then info "Simulación: no se modificará nada"; migrate_old_name
     else
         info "Todo cambio se guarda antes en $BACKUP_DIR"
         confirm "¿Continuar?" || { info "Cancelado. No se ha modificado nada"; return 0; }
         recover_interrupted || die "No se pudo recuperar la ejecución interrumpida"
+        migrate_old_name || die "No se ha instalado nada más"
         run_begin
     fi
 
@@ -181,7 +182,10 @@ cmd_install() {
 
     title "Resumen"
     (( ${#done_list[@]} )) && ok "Completados: ${done_list[*]}"
-    if (( ${#failed[@]} )); then error "Con errores (deshechos): ${failed[*]}"; fi
+    if (( ${#failed[@]} )); then 
+        error "Con errores (deshechos): ${failed[*]}"
+        info "Para reintentar solo eso: ./install.sh --only $(IFS=,; echo "${failed[*]}")"
+    fi
     if is_dry; then info "Simulación terminada. Log: $LOG_FILE"
     else
         if [[ -n "$RUN_DIR" ]]; then info "Deshacer esta instalación: ./install.sh --restore $run_id"
@@ -245,11 +249,11 @@ cmd_recover_legacy() {
             # Sin sesión gráfica nadie lo usa; D-Bus lo vuelve a iniciar si hace falta
             pkill -u "$UID" -x xfconfd; sleep 1
         fi
-        if [[ -e "$x" ]]; then mv -T -- "$x" "$x.kc441-$stamp" || return 1; fi
+        if [[ -e "$x" ]]; then mv -T -- "$x" "$x.nexora-$stamp" || return 1; fi
         mv -T -- "$x-00" "$x" || return 1
     fi
     if [[ -f "$p-00" ]]; then
-        if [[ -e "$p" ]]; then mv -T -- "$p" "$p.kc441-$stamp" || return 1; fi
+        if [[ -e "$p" ]]; then mv -T -- "$p" "$p.nexora-$stamp" || return 1; fi
         mv -T -- "$p-00" "$p" || return 1
     fi
     ok "Recuperado. Vuelve a iniciar la sesión gráfica"
@@ -268,7 +272,7 @@ main() {
     esac
 
     if is_dry; then
-        LOG_FILE=$(mktemp "${TMPDIR:-/tmp}/kc441-dryrun-XXXXXX.log") || die "No se pudo crear el log"
+        LOG_FILE=$(mktemp "${TMPDIR:-/tmp}/nexora-dryrun-XXXXXX.log") || die "No se pudo crear el log"
     else
         state_init || die "No se pudo crear $STATE_DIR"
         state_lock

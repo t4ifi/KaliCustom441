@@ -16,6 +16,10 @@ mod_browser_install() {
         apt_ensure librewolf
     fi
     apt_ensure xdg-utils
+    # El paquete vacío con el nombre anterior se sustituye por el actual
+    if pkg_installed kalicustom441-no-firefox && ! no_firefox_placeholder; then
+        warn "Se conserva kalicustom441-no-firefox, que cumple la misma función"
+    fi
 
     # XFCE (exo-open), enlaces de otras aplicaciones (xdg) y alternativas de Debian
     install_file "$ROOT_DIR/templates/helpers/librewolf.desktop" "$HOME/.local/share/xfce4/helpers/librewolf.desktop"
@@ -45,7 +49,7 @@ mod_browser_install() {
 # kali-desktop-core depende de Firefox: sin esto, APT quitaría los metapaquetes
 # del escritorio y un «autoremove» posterior podría desmontar XFCE.
 no_firefox_placeholder() {
-    local name=kalicustom441-no-firefox dir="$CACHE_DIR/no-firefox"
+    local name=nexorasys-no-firefox dir="$CACHE_DIR/no-firefox"
     if pkg_installed "$name"; then return 0; fi
     if is_dry; then sim "instalar $name (paquete vacío que protege el escritorio)"; return 0; fi
     need_root || return 1

@@ -27,7 +27,7 @@ Necesitas Kali o Debian 13 con escritorio XFCE, internet y 3 GB libres. En Debia
 Desde una terminal dentro de tu sesión XFCE, con tu usuario normal (sin `sudo`):
 
 ```bash
-git clone --depth 1 https://github.com/t4ifi/KaliCustom441.git NexoraSys
+git clone --depth 1 https://github.com/t4ifi/NexoraSys.git
 cd NexoraSys
 ./install.sh --check      # comprueba el sistema
 ./install.sh --dry-run    # muestra lo que haría, sin cambiar nada
@@ -81,7 +81,7 @@ Para cambiarlos, pulsa `Super+Espacio`, elige una acción y pulsa las teclas nue
 
 ## Qué programas quita
 
-- **Firefox:** se quita después de instalar LibreWolf desde su repositorio oficial. Tu perfil sigue en `~/.mozilla`. En Kali, como `kali-desktop-core` depende de Firefox, se instala el paquete vacío `kalicustom441-no-firefox` para no perder los metapaquetes del escritorio.
+- **Firefox:** se quita después de instalar LibreWolf desde su repositorio oficial. Tu perfil sigue en `~/.mozilla`. En Kali, como `kali-desktop-core` depende de Firefox, se instala el paquete vacío `nexorasys-no-firefox` para no perder los metapaquetes del escritorio.
 - **Terminales:** quedan kitty y la principal del sistema: QTerminal en Kali, xfce4-terminal en Debian. Si otro programa necesita una terminal (por ejemplo, `airgeddon` usa `xterm`), esa se conserva y el instalador te avisa.
 
 `./install.sh --uninstall browser,terminals` reinstala lo que se quitó.
@@ -89,7 +89,7 @@ Para cambiarlos, pulsa `Super+Espacio`, elige una acción y pulsa las teclas nue
 ## Ajustes después de instalar
 
 - **Fondo:** están en `~/.local/share/wallpapers`; elígelo en los ajustes del escritorio.
-- **Tiempo de la barra lateral:** pon tu clave de OpenWeatherMap y tu ciudad en `~/.config/kalicustom441/weather.conf`.
+- **Tiempo de la barra lateral:** pon tu clave de OpenWeatherMap y tu ciudad en `~/.config/nexorasys/weather.conf`.
 - **Aplicaciones Qt:** abre `qt5ct` o `qt6ct` y elige el estilo `kvantum`.
 
 ## Deshacer
@@ -102,11 +102,11 @@ Para cambiarlos, pulsa `Super+Espacio`, elige una acción y pulsa las teclas nue
 ./install.sh --remove-packages         # quita los paquetes que instaló el proyecto
 ```
 
-Backups y logs están en `~/.local/state/kalicustom441/`. Restaurar funciona también desde una consola (`Ctrl+Alt+F3`) si el escritorio no responde.
+Backups y logs están en `~/.local/state/nexorasys/`. Restaurar funciona también desde una consola (`Ctrl+Alt+F3`) si el escritorio no responde.
 
 **Si usaste el instalador antiguo** y quieres recuperar tu XFCE de entonces, cierra la sesión gráfica, entra en una consola y ejecuta `./install.sh --recover-legacy`.
 
-Si el escritorio no responde, activa el modo seguro desde una consola con `~/.local/bin/kc441-guardian seguro`. Más ayuda en [solución de problemas](docs/SOLUCION-DE-PROBLEMAS.md) y [estabilidad](docs/ESTABILIDAD.md).
+Si el escritorio no responde, activa el modo seguro desde una consola con `~/.local/bin/nexora-guardian seguro`. Más ayuda en [solución de problemas](docs/SOLUCION-DE-PROBLEMAS.md) y [estabilidad](docs/ESTABILIDAD.md).
 
 ## Capturas
 
@@ -140,7 +140,7 @@ Si el escritorio no responde, activa el modo seguro desde una consola con `~/.lo
 | `tests/` | Validación estática y prueba del núcleo en un HOME temporal |
 | `docs/` | [Debian](docs/DEBIAN.md), [estabilidad](docs/ESTABILIDAD.md), [solución de problemas](docs/SOLUCION-DE-PROBLEMAS.md), [pruebas](docs/PRUEBAS.md) y [diagnóstico de la versión 2](docs/DIAGNOSTICO.md) |
 
-El proyecto se llamaba KaliCustom441. Los comandos `kc441-…` y las carpetas `kalicustom441` conservan ese nombre para no perder los backups de instalaciones anteriores.
+El proyecto se llamaba NexoraSys. Si lo instalaste con ese nombre, `./install.sh` cambia los comandos y carpetas al nuevo y conserva tus backups, atajos y ajustes.
 
 ## Créditos
 
