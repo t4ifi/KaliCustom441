@@ -24,7 +24,14 @@ Necesitas Kali o Debian 13 con escritorio XFCE, internet y 3 GB libres. En Debia
 
 > **El instalador quita programas:** Firefox y las terminales que no sean Kitty o la principal del sistema. Para conservarlos, añade `--skip browser,terminals`. Ver [Qué programas quita](#qué-programas-quita).
 
-Desde una terminal dentro de tu sesión XFCE, con tu usuario normal (sin `sudo`):
+**1. Actualiza el sistema** y reinicia si se instaló un núcleo nuevo. Con paquetes antiguos, Kitty y otros programas pueden no instalarse:
+
+```bash
+sudo apt update && sudo apt full-upgrade
+sudo apt install git
+```
+
+**2. Instala NexoraSys** desde una terminal dentro de tu sesión XFCE, con tu usuario normal (sin `sudo`):
 
 ```bash
 git clone --depth 1 https://github.com/t4ifi/NexoraSys.git
@@ -34,9 +41,24 @@ cd NexoraSys
 ./install.sh
 ```
 
-La contraseña de `sudo` se pide solo para paquetes, programas predeterminados y LightDM. Al terminar, cierra sesión y vuelve a entrar.
+La contraseña de `sudo` se pide solo para paquetes, programas predeterminados y LightDM. La barra EWW se compila y tarda varios minutos.
 
-Para actualizar: `git pull` y `./install.sh`. Se respetan los archivos y atajos que hayas editado.
+**3. Cierra sesión y vuelve a entrar.**
+
+Si es tu equipo principal, pruébalo antes en una máquina virtual o crea un punto de restauración con Timeshift.
+
+## Actualizar
+
+Dentro de la carpeta del proyecto:
+
+```bash
+git pull
+./install.sh
+```
+
+Se conservan tus atajos y los archivos que hayas editado. Si uno de ellos cambia también en el proyecto, se instala la versión nueva y la tuya queda en el backup.
+
+**Si lo instalaste como KaliCustom441**, el nombre anterior, estos mismos pasos cambian los comandos (`kc441-…` a `nexora-…`) y las carpetas al nombre nuevo, sin perder backups, atajos ni ajustes.
 
 ## Atajos
 
@@ -106,7 +128,23 @@ Backups y logs están en `~/.local/state/nexorasys/`. Restaurar funciona tambié
 
 **Si usaste el instalador antiguo** y quieres recuperar tu XFCE de entonces, cierra la sesión gráfica, entra en una consola y ejecuta `./install.sh --recover-legacy`.
 
-Si el escritorio no responde, activa el modo seguro desde una consola con `~/.local/bin/nexora-guardian seguro`. Más ayuda en [solución de problemas](docs/SOLUCION-DE-PROBLEMAS.md) y [estabilidad](docs/ESTABILIDAD.md).
+## Si algo falla
+
+El resumen final indica qué componente falló, y el motivo aparece más arriba. Sus cambios se deshacen solos y el resto queda instalado. Para reintentar solo ese:
+
+```bash
+./install.sh --only kitty
+```
+
+Si el escritorio no responde, abre una consola con `Ctrl+Alt+F3`, entra con tu usuario y usa el guardián:
+
+```bash
+~/.local/bin/nexora-guardian seguro   # panel y aspecto del sistema, sin Picom
+~/.local/bin/nexora-guardian normal   # vuelve a NexoraSys
+~/.local/bin/nexora-guardian estado   # muestra qué está funcionando
+```
+
+Más ayuda en [solución de problemas](docs/SOLUCION-DE-PROBLEMAS.md) y [estabilidad](docs/ESTABILIDAD.md). Si abres un [issue](https://github.com/t4ifi/NexoraSys/issues), adjunta el último archivo de `~/.local/state/nexorasys/logs/`; revísalo antes, porque incluye tu nombre de usuario.
 
 ## Capturas
 
@@ -131,7 +169,7 @@ Si el escritorio no responde, activa el modo seguro desde una consola con `~/.lo
 | Carpeta | Contenido |
 |---|---|
 | `install.sh` | Opciones y orden de ejecución |
-| `lib/` | Logs, detección del sistema, backups, xfconf y paquetes |
+| `lib/` | Logs, detección del sistema, backups, xfconf, paquetes y cambio de nombre |
 | `modules/` | Una función de instalación por componente |
 | `Components/` | Temas, iconos, fuentes, fondos, panel, EWW, Picom y bloqueo |
 | `Config/` | Kitty, Rofi, Powerlevel10k y utilidades de objetivo |
@@ -139,8 +177,6 @@ Si el escritorio no responde, activa el modo seguro desde una consola con `~/.lo
 | `templates/` | Archivos que el instalador adapta a tu usuario |
 | `tests/` | Validación estática y prueba del núcleo en un HOME temporal |
 | `docs/` | [Debian](docs/DEBIAN.md), [estabilidad](docs/ESTABILIDAD.md), [solución de problemas](docs/SOLUCION-DE-PROBLEMAS.md), [pruebas](docs/PRUEBAS.md) y [diagnóstico de la versión 2](docs/DIAGNOSTICO.md) |
-
-El proyecto se llamaba KaliCustom441. Si lo instalaste con ese nombre, `./install.sh` cambia los comandos y carpetas al nuevo y conserva tus backups, atajos y ajustes.
 
 ## Créditos
 
